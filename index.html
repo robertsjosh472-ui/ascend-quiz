@@ -2030,13 +2030,17 @@ function itunesSearch(term, country){
 }
 const cleanTitle = (t) => String(t || '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').replace(/\s+-\s+.*$/, '');
 const BAD_VERSION = /karaoke|tribute|made famous|in the style of|cover|instrumental|lullaby|piano version|acoustic version/i;
+const ALT_VERSION = /\blive\b|remix|sped up|slowed|acoustic|demo|reprise|re-recorded/i;
 function pickResult(song, results){
   const want = norm(cleanTitle(song.a)) || norm(song.a);
   const artists = [song.search, song.artist].concat(song.artistAlt || []).map(norm).filter(Boolean);
   const ok = (results || []).filter((r) => r && r.previewUrl && !BAD_VERSION.test((r.trackName || '') + ' ' + (r.collectionName || '') + ' ' + (r.artistName || '')));
   const titleOk = (r) => { const t = norm(cleanTitle(r.trackName)); return t === want || t.startsWith(want) || scoreMatch(cleanTitle(r.trackName), [song.a]) >= 0; };
   const artistOk = (r) => { const a = norm(r.artistName || ''); return artists.some((x) => a.includes(x) || x.includes(a)); };
-  return ok.find((r) => titleOk(r) && artistOk(r)) || null;
+  const matches = ok.filter((r) => titleOk(r) && artistOk(r));
+  // Prefer the original studio recording over live versions, remixes and the like
+  const studio = matches.filter((r) => !ALT_VERSION.test((r.trackName || '') + ' ' + (r.collectionName || '')));
+  return studio[0] || matches[0] || null;
 }
 async function findPreview(song){
   if(previewCache.has(song.id)) return previewCache.get(song.id);
