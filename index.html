@@ -1,0 +1,2467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Ascend: the pub quiz that climbs to Heaven. Type your answers, name real songs, and see how high you get.">
+<title>Ascend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<style>
+/* Layout: one sky that changes with each zone you climb into; a centred stage for the question,
+   with a zone ladder (left) and climb log (right) added on wide screens. Single deliberate look. */
+:root{
+  --ink:#14213D; --ink-deep:#0A1226; --muted:#2B3A5C;
+  --card:#FFFFFF; --mist:#E6F3FF; --line:#C4DDF4;
+  --coral:#E0482A; --coral-text:#B5361C; --sun:#FFD166;
+  --gold:#E9C46A; --gold-ink:#3B2A05; --gold-deep:#231802; --gold-wash:#FFF3D1;
+  --good:#157A52; --good-deep:#0E5A3C; --good-wash:#DDF0E6;
+  --bad:#B5361C; --bad-deep:#8A2614; --pass:#4A5878; --pass-deep:#343F57;
+  --scrim:rgba(10,18,38,.5);
+  --btn:var(--ink); --btn-deep:var(--ink-deep);
+  --font-display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --font-body:"Nunito","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+body.zone-gates{--btn:var(--gold-ink); --btn-deep:var(--gold-deep)}
+[hidden]{display:none !important}
+html,body{margin:0}
+:root{padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px)}
+img{max-width:100%}
+html,body{height:100%}
+body{background:#8EC9FF; color:var(--ink); font-family:var(--font-body); font-size:16px; -webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--coral); outline-offset:3px}
+
+/* Shell */
+.app{position:relative; z-index:1; min-height:100%; box-sizing:border-box;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px));
+  padding-block:20px 48px}
+.screen{max-width:1320px; margin:0 auto}
+
+/* Controls */
+.btn{font-family:var(--font-display); font-weight:600; font-size:22px; border:0; border-radius:20px; min-height:60px; padding:0 26px;
+  background:var(--btn); color:#FFFFFF; box-shadow:0 5px 0 var(--btn-deep); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  transition:transform .08s, box-shadow .08s; text-decoration:none}
+.btn:active{transform:translateY(3px); box-shadow:0 2px 0 var(--btn-deep)}
+.btn-soft{font-family:var(--font-body); font-weight:800; font-size:15px; min-height:46px; padding:0 16px; border-radius:14px; border:0;
+  background:rgba(255,255,255,.92); color:var(--ink); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px}
+.btn-soft:disabled{opacity:.55; cursor:default}
+.btn-soft.big{min-height:60px; font-size:17px; border-radius:20px; padding:0 22px}
+.kbd{font-family:var(--font-body); font-size:12px; font-weight:800; background:rgba(255,255,255,.2); border-radius:6px; padding:3px 7px}
+.pill{background:#FFFFFF; border-radius:999px; padding:8px 14px; font-size:14px; font-weight:800; display:inline-flex; align-items:center; gap:6px; color:var(--ink)}
+.pill.sun{background:var(--sun)}
+.eyebrow{font-size:12px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted)}
+.linkbtn{align-self:flex-start; min-height:44px; border:0; background:none; padding:0; font-weight:800; font-size:14px; color:var(--muted); text-decoration:underline; cursor:pointer}
+.panel{background:#FFFFFF; border-radius:22px; padding:18px 22px; display:flex; flex-direction:column; gap:10px; min-width:0}
+.panel.soft{background:rgba(255,255,255,.92)}
+.panel h2{margin:0; font-family:var(--font-display); font-weight:600; font-size:24px}
+.row{display:flex; justify-content:space-between; gap:12px; font-weight:800; font-size:16px; font-variant-numeric:tabular-nums}
+.row.total{font-family:var(--font-display); font-weight:700; font-size:24px; color:var(--coral-text)}
+.row.total.neg{color:var(--bad)}
+.divider{height:2px; background:var(--mist)}
+.balloon-float{animation:float 4s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.shake{animation:shake .25s 2}
+
+/* Title */
+.t-head{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap}
+.brand{font-family:var(--font-display); font-weight:700; font-size:26px; letter-spacing:1px}
+.t-head-right{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.hero{display:flex; flex-wrap:wrap; align-items:center; gap:32px; margin-top:40px}
+.hero-text{flex:999 1 480px; min-width:0; display:flex; flex-direction:column; gap:18px}
+.logo{margin:0; font-family:var(--font-display); font-weight:700; font-size:clamp(64px,11vw,124px); line-height:.95; letter-spacing:2px}
+.tagline{margin:0; font-size:clamp(17px,2vw,22px); font-weight:700; line-height:1.4; max-width:34ch}
+.cta-row{display:flex; flex-wrap:wrap; gap:14px; align-items:center}
+.seg{display:inline-flex; flex-wrap:wrap; background:rgba(255,255,255,.75); border-radius:16px; padding:4px; gap:4px}
+.seg button{min-height:44px; padding:0 14px; border-radius:12px; border:0; background:transparent; font-weight:800; font-size:14px; color:var(--ink); cursor:pointer}
+.seg button[aria-pressed="true"]{background:#FFFFFF}
+.setting{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-weight:800; font-size:14px}
+.hero-art{flex:1 1 220px; display:flex; justify-content:center}
+.hero-art svg{width:min(240px,52vw); height:auto}
+.daily-note{font-size:14px; font-weight:700}
+.rules{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-top:36px; padding-bottom:22vh}
+.rules .panel{gap:6px}
+.rules h3{margin:0; font-family:var(--font-display); font-weight:600; font-size:20px}
+.rules p{margin:0; font-size:15px; font-weight:700; line-height:1.45}
+
+/* Game */
+.hud{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px}
+.hud-left{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.hud-right{display:flex; gap:12px; align-items:center}
+.alt-block{background:rgba(255,255,255,.92); border-radius:18px; padding:8px 14px; text-align:right}
+.alt-num{font-family:var(--font-display); font-weight:700; font-size:30px; line-height:1; font-variant-numeric:tabular-nums}
+.alt-num small{font-size:16px}
+.timer{position:relative; width:68px; height:68px; flex:none}
+.timer svg{display:block}
+.timer .t-num{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:700; font-size:24px; color:var(--ink)}
+.timer .ring{stroke:var(--btn); transition:stroke .3s}
+.timer.low .ring{stroke:var(--coral-text)}
+.timer.low .t-num{color:var(--coral-text)}
+.relaxed{background:rgba(255,255,255,.92); border-radius:999px; padding:8px 14px; font-weight:800; font-size:14px}
+.zonebar{background:rgba(255,255,255,.9); border-radius:16px; padding:10px 14px; display:flex; flex-direction:column; gap:6px; margin-bottom:14px}
+.zonebar .row{font-size:14px}
+.bar{height:10px; border-radius:999px; background:var(--mist); overflow:hidden}
+.bar>i{display:block; height:100%; width:0; border-radius:999px; background:var(--btn); transition:width .8s ease}
+.game-grid{display:grid; grid-template-columns:minmax(0,1fr); gap:24px; align-items:start}
+.ladder,.side{display:none}
+@media (min-width:1100px){
+  .game-grid{grid-template-columns:220px minmax(0,1fr) 260px}
+  .ladder,.side{display:flex}
+  .zonebar{display:none}
+}
+.stage{display:flex; flex-direction:column; gap:16px; max-width:780px; width:100%; margin:0 auto; min-width:0}
+.qcard{background:#FFFFFF; border-radius:26px; padding:clamp(18px,3vw,32px); box-shadow:0 14px 40px rgba(20,33,61,.16); display:flex; flex-direction:column; gap:14px; border:2px solid transparent}
+body.zone-gates .qcard{border-color:var(--gold); box-shadow:0 14px 50px rgba(201,151,31,.35)}
+.qmeta{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
+.diff{border-radius:8px; padding:5px 10px; font-size:12px; font-weight:800; letter-spacing:1px; text-transform:uppercase}
+.diff.d1{background:var(--good-wash); color:var(--good-deep)}
+.diff.d2{background:var(--gold); color:var(--gold-ink)}
+.diff.d3{background:var(--ink); color:#FFFFFF}
+.qval{font-family:var(--font-display); font-weight:600; font-size:20px; color:var(--coral-text); font-variant-numeric:tabular-nums}
+.qtext{margin:0; font-family:var(--font-display); font-weight:600; font-size:clamp(24px,3.4vw,42px); line-height:1.18; text-wrap:balance}
+.hintrow{display:flex; align-items:center; gap:10px; background:var(--gold-wash); color:var(--gold-ink); border-radius:14px; padding:10px 14px; flex-wrap:wrap; font-weight:800; font-size:14px}
+.hintpat{font-family:var(--font-display); font-weight:600; font-size:24px; letter-spacing:2px; white-space:pre-wrap; word-break:break-word}
+.answer{background:rgba(255,255,255,.8); border-radius:22px; padding:16px; display:flex; flex-direction:column; gap:10px}
+.answer label{font-size:14px; font-weight:800}
+.answer-row{display:flex; gap:10px}
+#answer, #b-input{flex:1; min-width:0; height:64px; box-sizing:border-box; border-radius:18px; border:3px solid var(--btn); background:#FFFFFF; padding:0 18px;
+  font-family:var(--font-display); font-weight:600; font-size:26px; color:var(--ink)}
+#answer:focus-visible{outline-offset:2px}
+.lock{min-height:64px; padding:0 22px}
+.tools{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center}
+.tools-left{display:flex; gap:10px; flex-wrap:wrap}
+.note{font-size:13px; font-weight:700; color:var(--muted)}
+.note.warn{color:var(--coral-text)}
+@media (max-width:520px){ .lock .lbl, .lock .kbd{display:none} .lock{padding:0 18px} .hide-sm{display:none} }
+
+.banner{border-radius:24px; padding:18px 22px; display:flex; gap:16px; align-items:center; color:#FFFFFF}
+.banner.good{background:var(--good); box-shadow:0 6px 0 var(--good-deep)}
+.banner.bad{background:var(--bad); box-shadow:0 6px 0 var(--bad-deep)}
+.banner.pass{background:var(--pass); box-shadow:0 6px 0 var(--pass-deep)}
+.banner .ico{width:52px; height:52px; border-radius:999px; background:#FFFFFF; display:flex; align-items:center; justify-content:center; flex:none}
+.banner h2{margin:0; font-family:var(--font-display); font-weight:700; font-size:clamp(24px,3vw,36px); line-height:1.05}
+.banner p{margin:4px 0 0; font-weight:700; font-size:15px; overflow-wrap:anywhere}
+.reveal{display:flex; flex-direction:column; gap:16px}
+.reveal-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px}
+.fact{font-size:17px; font-weight:700; line-height:1.45; margin:0}
+.next-row{display:flex; gap:16px; flex-wrap:wrap; align-items:center}
+.progress{flex:999 1 280px; background:rgba(255,255,255,.9); border-radius:16px; padding:12px 16px; display:flex; flex-direction:column; gap:8px}
+.progress .row{font-size:14px}
+.next-row .btn{flex:1 0 auto}
+
+.ladder{flex-direction:column; gap:4px; background:rgba(255,255,255,.88); border-radius:22px; padding:16px}
+.rung{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 12px; border-radius:12px; font-weight:700; font-size:14px; font-variant-numeric:tabular-nums}
+.rung.here{background:var(--btn); color:#FFFFFF; font-weight:800}
+.rung.heaven{color:var(--gold-ink); background:var(--gold-wash)}
+.rung span{display:flex; align-items:center; gap:8px}
+.ladder-note{font-size:12px; font-weight:700; line-height:1.4; margin-top:6px}
+.side{flex-direction:column; gap:16px}
+.dots{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px}
+.dots i{height:10px; border-radius:999px; background:var(--line)}
+.dots i.r{background:var(--good)} .dots i.w{background:var(--bad)} .dots i.p{background:#9AA5BC} .dots i.now{background:var(--btn)}
+.log{display:flex; flex-direction:column; gap:8px}
+.logrow{display:flex; justify-content:space-between; gap:8px; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums}
+.logrow span:first-child{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.logrow b{flex:none}
+.c-good{color:var(--good)} .c-bad{color:var(--bad)} .c-pass{color:var(--pass)}
+
+/* Overlay + toast */
+.overlay{position:fixed; inset:0; z-index:30; background:var(--scrim); display:flex; align-items:center; justify-content:center;
+  padding:16px max(16px, env(safe-area-inset-right,0px)) 16px max(16px, env(safe-area-inset-left,0px))}
+.ocard{background:#FFFFFF; color:var(--ink); border-radius:28px; padding:28px; max-width:520px; width:100%; box-sizing:border-box; display:flex; flex-direction:column; gap:14px; max-height:100%; overflow:auto}
+.ocard h2{margin:0; font-family:var(--font-display); font-weight:700; font-size:40px; line-height:1.05}
+.ocard p, .ocard li{font-size:16px; font-weight:700; line-height:1.5; margin:0}
+.ocard ul{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px}
+.toast{position:fixed; left:50%; top:calc(env(safe-area-inset-top,0px) + 16px); transform:translateX(-50%); z-index:40; background:var(--btn); color:#FFFFFF;
+  padding:12px 20px; border-radius:16px; font-family:var(--font-display); font-weight:600; font-size:20px; box-shadow:0 8px 30px rgba(10,18,38,.3); text-align:center; max-width:calc(100% - 32px); box-sizing:border-box}
+
+/* Results */
+.results{display:flex; flex-direction:column; gap:20px}
+.res-hero{background:rgba(255,255,255,.94); border-radius:28px; padding:24px 28px; display:flex; flex-wrap:wrap; gap:20px; justify-content:space-between; align-items:flex-end}
+.res-alt{font-family:var(--font-display); font-weight:700; font-size:clamp(56px,9vw,96px); line-height:.95; font-variant-numeric:tabular-nums}
+.res-alt small{font-size:.38em}
+.res-title{font-family:var(--font-display); font-weight:600; font-size:clamp(22px,2.6vw,30px); margin:0}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:12px; flex:1 1 420px; max-width:560px}
+.stat{background:var(--mist); border-radius:18px; padding:12px; text-align:center}
+body.zone-gates .stat{background:var(--gold-wash)}
+.stat b{display:block; font-family:var(--font-display); font-weight:700; font-size:28px; font-variant-numeric:tabular-nums}
+.stat span{font-size:12px; font-weight:800; color:var(--muted)}
+.res-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:20px; align-items:start}
+.sharegrid{display:flex; flex-direction:column; gap:8px}
+.sharegrid .srow{display:flex; align-items:center; gap:8px}
+.sharegrid .slabel{width:68px; font-size:13px; font-weight:800; flex:none}
+.cell{width:36px; height:36px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:700; font-size:18px}
+.cell.k-r{background:var(--good); color:#FFFFFF}
+.cell.k-c{background:#7FD1A8; color:#0B3D28}
+.cell.k-h{background:var(--gold); color:var(--gold-ink)}
+.cell.k-w{background:var(--bad); color:#FFFFFF}
+.cell.k-p{background:#E1DCD0; color:var(--gold-ink)}
+.legend{display:flex; flex-wrap:wrap; gap:12px; font-size:12px; font-weight:800; color:var(--muted)}
+.sharetext{background:var(--mist); border-radius:14px; padding:12px 14px; font-size:14px; font-weight:700; line-height:1.5; white-space:pre-line; overflow-wrap:anywhere}
+#copy-fallback{width:100%; box-sizing:border-box; min-height:120px; border-radius:12px; border:2px solid var(--line); padding:10px; font-size:14px; color:var(--ink); background:#FFFFFF}
+.miss{display:flex; flex-direction:column; gap:4px; border-bottom:2px solid var(--mist); padding-bottom:10px}
+.miss:last-child{border-bottom:0; padding-bottom:0}
+.miss .mq{font-size:15px; font-weight:800}
+.miss .ma{font-size:14px; font-weight:700; overflow-wrap:anywhere}
+.best{display:flex; flex-direction:column; gap:8px}
+.best .row{font-size:15px}
+.best .row.me{background:var(--mist); border-radius:10px; padding:6px 10px; margin-inline:-10px}
+.actions{display:flex; flex-wrap:wrap; gap:14px}
+
+
+/* World canvas + climb moments */
+#world{position:fixed; inset:0; width:100%; height:100%; z-index:0; display:block}
+body.zone-hell, body.zone-under, body.zone-cellar{--btn:#7A1A0A; --btn-deep:#4A0D03}
+body.zone-hell .qcard, body.zone-under .qcard{border-color:#E0482A; box-shadow:0 14px 50px rgba(224,72,42,.45)}
+.stage, .ladder, .side, .zonebar{transition:opacity .35s ease, transform .35s ease}
+body.cinema .stage, body.cinema .ladder, body.cinema .side, body.cinema .zonebar{opacity:0; transform:translateY(18px); pointer-events:none}
+.readout{position:fixed; left:50%; top:calc(env(safe-area-inset-top,0px) + 120px); transform:translateX(-50%); z-index:15; background:rgba(255,255,255,.95);
+  border-radius:22px; padding:12px 24px; text-align:center; box-shadow:0 10px 30px rgba(10,18,38,.25); pointer-events:none; animation:pop .35s ease}
+.readout span{display:block; font-weight:800; font-size:16px; color:var(--ink)}
+.readout b{display:block; font-family:var(--font-display); font-weight:700; font-size:clamp(36px,6vw,60px); line-height:1.05; font-variant-numeric:tabular-nums}
+.readout.up b{color:var(--good)} .readout.down b{color:var(--bad)}
+@keyframes pop{0%{transform:translateX(-50%) scale(.7); opacity:0}100%{transform:translateX(-50%) scale(1); opacity:1}}
+.zonecard{position:fixed; left:50%; top:50%; z-index:16; text-align:center; pointer-events:none; color:#FFFFFF; border-radius:28px; padding:18px 34px;
+  background:rgba(20,33,61,.86); box-shadow:0 20px 60px rgba(10,18,38,.35); animation:zc 2.4s ease forwards; max-width:calc(100% - 32px); box-sizing:border-box}
+.zonecard.zc-heaven{background:rgba(59,42,5,.88)}
+.zonecard.zc-hell{background:rgba(90,12,2,.9)}
+.zonecard .zc-eyebrow{font-size:13px; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; opacity:.9}
+.zonecard .zc-name{font-family:var(--font-display); font-weight:700; font-size:clamp(40px,8vw,96px); line-height:1.02; text-wrap:balance}
+.zonecard .zc-sub{font-weight:800; font-size:15px; margin-top:6px; opacity:.92}
+@keyframes zc{0%{opacity:0; transform:translate(-50%,-50%) scale(.55)}14%{opacity:1; transform:translate(-50%,-50%) scale(1.06)}24%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1; transform:translate(-50%,-50%) scale(1)}100%{opacity:0; transform:translate(-50%,-58%) scale(1)}}
+.skip-hint{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 18px); transform:translateX(-50%); z-index:15; background:rgba(255,255,255,.88);
+  color:var(--ink); border-radius:999px; padding:7px 14px; font-weight:800; font-size:13px; pointer-events:none}
+.quake{animation:quake .45s linear}
+@keyframes quake{0%,100%{transform:translate(0,0)}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-2px)}}
+.mute-btn[aria-pressed="false"] .wave{display:none}
+.mute-btn[aria-pressed="true"] .cross{display:none}
+.ground-line{display:flex; align-items:center; gap:8px; font-size:11px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin:4px 0}
+.ground-line::before, .ground-line::after{content:""; flex:1; height:2px; background:#B9A48C}
+.rung.under{color:#7A1A0A}
+.rung.under.here{color:#FFFFFF}
+
+/* Final Burn */
+.bonus-wrap{display:flex; flex-direction:column; gap:16px; max-width:640px; margin:0 auto}
+@media (min-width:1000px){ .bonus-wrap{margin:0} }
+.bonus-play{display:flex; flex-direction:column; gap:14px}
+.bcount{font-weight:800; font-size:16px; display:flex; align-items:baseline; gap:8px}
+.bcount b{font-family:var(--font-display); font-size:52px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums}
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chip{background:rgba(255,255,255,.95); color:var(--ink); border-radius:999px; padding:7px 13px; font-weight:800; font-size:14px; animation:chip .35s ease}
+.chip.boost{background:var(--sun)}
+@keyframes chip{0%{transform:scale(.4); opacity:0}70%{transform:scale(1.12); opacity:1}100%{transform:scale(1)}}
+.note.good{color:var(--good)}
+#b-summary h2{font-size:clamp(26px,3vw,34px); font-weight:700}
+
+/* Music round */
+.mbox{display:flex; align-items:center; gap:12px 14px; flex-wrap:wrap; background:var(--mist); border-radius:16px; padding:12px 14px}
+body.zone-gates .mbox{background:var(--gold-wash)}
+.mbox .btn{min-height:52px; font-size:18px; padding:0 18px}
+.eq{display:flex; gap:3px; align-items:flex-end; height:24px}
+.eq i{width:5px; height:6px; border-radius:2px; background:var(--btn)}
+.mbox.on .eq i{animation:eq .7s ease-in-out infinite alternate}
+.mbox.on .eq i:nth-child(2){animation-delay:.15s} .mbox.on .eq i:nth-child(3){animation-delay:.3s} .mbox.on .eq i:nth-child(4){animation-delay:.45s} .mbox.on .eq i:nth-child(5){animation-delay:.6s}
+@keyframes eq{from{height:4px}to{height:24px}}
+.mbar{flex:1 1 140px; height:8px; border-radius:999px; background:#FFFFFF; overflow:hidden}
+.mbar i{display:block; height:100%; width:0; background:var(--btn); transition:width .25s linear}
+.mstatus{flex:1 1 100%; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.credit{font-size:12px; font-weight:700; color:var(--muted)}
+.artist-row{display:flex; flex-direction:column; gap:6px}
+#answer-artist{height:52px; box-sizing:border-box; border-radius:16px; border:3px solid var(--line); background:#FFFFFF; padding:0 16px; font-family:var(--font-display); font-weight:600; font-size:20px; color:var(--ink)}
+.np{display:flex; gap:14px; align-items:center}
+.np img{width:72px; height:72px; border-radius:12px; flex:none}
+.np-artist{font-weight:800; color:var(--muted)}
+.np a{font-weight:800; font-size:14px; color:var(--ink)}
+.site-foot{max-width:1320px; margin:24px auto 0; font-size:12px; font-weight:700; color:var(--muted); text-align:center}
+.site-foot span{background:rgba(255,255,255,.85); border-radius:999px; padding:6px 12px}
+@media (prefers-reduced-motion:reduce){ .mbox.on .eq i{animation:none; height:16px} }
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important; transition:none !important}
+}
+</style>
+</head>
+<body>
+
+
+<canvas id="world" aria-hidden="true"></canvas>
+
+<div class="app">
+  <!-- TITLE -->
+  <section id="screen-title" class="screen" aria-labelledby="logo">
+    <div class="t-head">
+      <div class="brand">ASCEND</div>
+      <div class="t-head-right">
+        <div class="pill" id="bank-count">230 questions</div>
+        <div class="pill" id="best-pill">No climbs yet</div>
+        <button class="btn-soft mute-btn" type="button" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><g class="wave"><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></g><g class="cross"><path d="M17 9l5 6M22 9l-5 6"/></g></svg><span class="mute-lbl">Sound on</span></button>
+        <button class="btn-soft" id="howto-btn" type="button">How to play</button>
+      </div>
+    </div>
+    <div class="hero">
+      <div class="hero-text">
+        <h1 class="logo" id="logo">ASCEND</h1>
+        <p class="tagline">The pub quiz that climbs to Heaven. Type your answers, rise through the sky, and try not to sink to Hell.</p>
+        <div class="cta-row">
+          <button class="btn" id="start-solo" type="button">Start a solo climb <span class="kbd hide-sm">Enter</span></button>
+          <button class="btn-soft big" id="start-daily" type="button">Daily climb #1</button>
+          <button class="btn-soft big" id="start-tune" type="button">Name That Tune</button>
+        </div>
+        <div class="daily-note" id="daily-note">Everyone gets the same 25 questions today, including a music round.</div>
+        <div class="setting">
+          <span id="timer-label">Timer</span>
+          <div class="seg" role="group" aria-labelledby="timer-label">
+            <button type="button" data-timer="15" aria-pressed="true">15 seconds</button>
+            <button type="button" data-timer="30" aria-pressed="false">30 seconds</button>
+            <button type="button" data-timer="0" aria-pressed="false">Relaxed (no timer)</button>
+          </div>
+        </div>
+      </div>
+      <div class="hero-art">
+        <svg class="balloon-float" role="img" aria-label="Hot air balloon" viewBox="0 0 120 160" width="240" height="320">
+          <path d="M60 4C28 4 8 28 8 58c0 28 26 46 38 60h28c12-14 38-32 38-60C112 28 92 4 60 4z" fill="#E0482A"/>
+          <path d="M60 4C46 4 36 28 36 58c0 28 10 46 14 60h20c4-14 14-32 14-60C84 28 74 4 60 4z" fill="#FFD166"/>
+          <path d="M60 4c-5 0-8 24-8 54 0 28 3 46 4 60h8c1-14 4-32 4-60 0-30-3-54-8-54z" fill="#E0482A"/>
+          <path d="M48 118l2 16M72 118l-2 16" stroke="#3A2E5C" stroke-width="2"/>
+          <rect x="46" y="132" width="28" height="20" rx="4" fill="#8B5A2B"/>
+          <rect x="46" y="132" width="28" height="5" rx="2" fill="#6B4220"/>
+        </svg>
+      </div>
+    </div>
+    <div class="rules">
+      <div class="panel soft"><h3>Type your answers</h3><p>No multiple choice. Small typos still count, so “Saturnn” gets you Saturn.</p></div>
+      <div class="panel soft"><h3>Harder as you climb</h3><p>Questions get tougher the higher you go, and so do the points: Easy +100 ft, Medium +250, Hard +500.</p></div>
+      <div class="panel soft"><h3>Name that song</h3><p>Every climb ends with a music round of real song clips. Name the song, and add the artist for +100 ft more.</p></div>
+      <div class="panel soft"><h3>Keep a streak</h3><p>Three right in a row doubles your climb. Six in a row triples it.</p></div>
+      <div class="panel soft"><h3>Don’t fall into Hell</h3><p>A wrong answer drops you 150 ft. Sink below the rooftops and you fall through the pub cellar towards Hell. Zones above the clouds are checkpoints.</p></div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="screen-game" class="screen" hidden>
+    <div class="hud">
+      <div class="hud-left">
+        <button class="btn-soft" id="quit-btn" type="button">Menu</button>
+        <button class="btn-soft mute-btn" type="button" aria-pressed="true" aria-label="Sound"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><g class="wave"><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></g><g class="cross"><path d="M17 9l5 6M22 9l-5 6"/></g></svg><span class="mute-lbl hide-sm">Sound on</span></button>
+        <div class="pill" id="round-pill">Round 1 of 4</div>
+        <div class="pill sun" id="streak-pill" hidden></div>
+      </div>
+      <div class="hud-right">
+        <div class="alt-block">
+          <div class="eyebrow">Altitude</div>
+          <div class="alt-num"><span id="alt-num">0</span> <small>ft</small></div>
+        </div>
+        <div class="timer" id="timer">
+          <svg width="68" height="68" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="27" fill="#FFFFFF" stroke="#E6F3FF" stroke-width="7"/>
+            <circle class="ring" id="ring" cx="32" cy="32" r="27" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="169.65" stroke-dashoffset="0" transform="rotate(-90 32 32)"/>
+          </svg>
+          <div class="t-num" id="t-num" aria-hidden="true">15</div>
+        </div>
+        <div class="relaxed" id="relaxed" hidden>Relaxed</div>
+      </div>
+    </div>
+
+    <div class="zonebar" id="zonebar">
+      <div class="row"><span id="zb-zone">The Rooftops</span><span id="zb-next"></span></div>
+      <div class="bar"><i id="zb-bar"></i></div>
+    </div>
+
+    <div class="game-grid">
+      <nav class="ladder" aria-label="Sky zones">
+        <div class="eyebrow" style="margin-bottom:6px">The climb</div>
+        <div id="ladder"></div>
+        <div class="ladder-note" id="ladder-note"></div>
+      </nav>
+
+      <main class="stage">
+        <div class="qcard">
+          <div class="qmeta">
+            <span class="diff" id="q-diff">Easy</span>
+            <span class="eyebrow" id="q-cat">General Knowledge</span>
+            <span class="qval" id="q-val">+100 ft</span>
+          </div>
+          <h2 class="qtext" id="q-text">Loading your first question</h2>
+          <div class="hintrow" id="hintrow" hidden>
+            <span id="hint-label">Hint</span>
+            <span class="hintpat" id="hint-pat"></span>
+          </div>
+          <div class="mbox" id="mbox" hidden>
+            <button class="btn" id="m-play" type="button">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M7 4.5v15l12-7.5z"/></svg>
+              <span id="m-play-lbl">Play clip</span>
+            </button>
+            <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="mbar" aria-hidden="true"><i id="m-prog"></i></div>
+            <div class="mstatus"><span class="note" id="m-status" aria-live="polite">Loading clip…</span><span class="credit">Song previews from Apple Music</span></div>
+          </div>
+        </div>
+
+        <form class="answer" id="answer-form" autocomplete="off">
+          <label for="answer" id="answer-label">Type your answer</label>
+          <div class="answer-row">
+            <input id="answer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60">
+            <button class="btn lock" type="submit" aria-label="Lock in answer">
+              <span class="lbl">Lock in</span>
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+              <span class="kbd">Enter</span>
+            </button>
+          </div>
+          <div class="artist-row" id="artist-row" hidden>
+            <label for="answer-artist">Artist (optional, +100 ft)</label>
+            <input id="answer-artist" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60">
+          </div>
+          <div class="tools">
+            <div class="tools-left">
+              <button class="btn-soft" id="hint-btn" type="button">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg>
+                <span id="hint-btn-label">Hint · −100 ft</span>
+              </button>
+              <button class="btn-soft" id="pass-btn" type="button">Pass <span class="hide-sm">(Esc)</span></button>
+            </div>
+            <div class="note" id="answer-note">Small typos are fine. Close spellings still count.</div>
+          </div>
+        </form>
+
+        <div class="reveal" id="reveal" hidden aria-live="polite"></div>
+      </main>
+
+      <aside class="side" aria-label="This climb">
+        <div class="panel soft">
+          <div class="eyebrow" id="side-round">Round 1</div>
+          <div class="dots" id="dots"></div>
+        </div>
+        <div class="panel soft">
+          <div class="eyebrow">Last answers</div>
+          <div class="log" id="log"><div class="note">Your answers will show here.</div></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- BONUS -->
+  <section id="screen-bonus" class="screen" hidden>
+    <div class="hud">
+      <div class="hud-left">
+        <div class="pill sun">Bonus round · The Final Burn</div>
+        <button class="btn-soft mute-btn" type="button" aria-pressed="true" aria-label="Sound"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><g class="wave"><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></g><g class="cross"><path d="M17 9l5 6M22 9l-5 6"/></g></svg><span class="mute-lbl hide-sm">Sound on</span></button>
+      </div>
+      <div class="hud-right">
+        <div class="alt-block">
+          <div class="eyebrow">Altitude</div>
+          <div class="alt-num"><span id="b-alt">0</span> <small>ft</small></div>
+        </div>
+        <div class="timer" id="b-timer">
+          <svg width="68" height="68" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="27" fill="#FFFFFF" stroke="#E6F3FF" stroke-width="7"/>
+            <circle class="ring" id="b-ring" cx="32" cy="32" r="27" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="169.65" stroke-dashoffset="0" transform="rotate(-90 32 32)"/>
+          </svg>
+          <div class="t-num" id="b-tnum" aria-hidden="true">30</div>
+        </div>
+      </div>
+    </div>
+    <div class="bonus-wrap">
+      <div class="qcard">
+        <div class="qmeta">
+          <span class="diff d3">Name as many as you can</span>
+          <span class="qval" id="b-gain">+0 ft</span>
+        </div>
+        <h2 class="qtext" id="b-cat">Countries in Europe</h2>
+        <div class="bcount"><b id="b-count">0</b><span id="b-noun">named</span></div>
+      </div>
+      <div class="bonus-play" id="b-play">
+        <form class="answer" id="b-form" autocomplete="off">
+          <label for="b-input">Type one at a time, then press Enter</label>
+          <div class="answer-row">
+            <input id="b-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="60">
+            <button class="btn lock" type="submit" aria-label="Add answer">
+              <span class="lbl">Burn</span>
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"/></svg>
+              <span class="kbd">Enter</span>
+            </button>
+          </div>
+          <div class="note" id="b-note" aria-live="polite"></div>
+        </form>
+        <div class="chips" id="b-chips" aria-label="Answers so far"></div>
+      </div>
+      <div class="panel" id="b-summary" hidden>
+        <div class="eyebrow">Final Burn</div>
+        <h2 id="b-sum-title">Time!</h2>
+        <div class="row total"><span>Bonus climb</span><span id="b-sum-gain">+0 ft</span></div>
+        <p class="fact" id="b-sum-missed"></p>
+        <button class="btn" id="b-results" type="button">See results <span class="kbd">Enter</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="screen-results" class="screen" hidden>
+    <div class="t-head" style="margin-bottom:20px">
+      <div class="pill brand" style="font-size:22px">ASCEND</div>
+      <div class="pill" id="res-mode">Solo climb</div>
+    </div>
+    <div class="results">
+      <div class="res-hero">
+        <div style="display:flex; flex-direction:column; gap:6px">
+          <p class="res-title" id="res-title">You reached the Rooftops</p>
+          <div class="res-alt"><span id="res-alt">0</span> <small>ft</small></div>
+          <div style="font-weight:700; font-size:16px" id="res-sub"></div>
+        </div>
+        <div class="stats" id="res-stats"></div>
+      </div>
+      <div class="res-grid">
+        <section class="panel">
+          <h2>Share your climb</h2>
+          <div class="sharegrid" id="sharegrid"></div>
+          <div class="legend"><span>✓ right</span><span>~ close spelling</span><span>? used a hint</span><span>✕ wrong</span><span>– passed</span></div>
+          <div class="sharetext" id="sharetext"></div>
+          <textarea id="copy-fallback" hidden readonly aria-label="Result text to copy"></textarea>
+          <button class="btn" id="copy-btn" type="button">Copy result</button>
+        </section>
+        <section class="panel soft">
+          <h2>Questions you missed</h2>
+          <div id="missed"></div>
+          <div id="flag-box" hidden style="display:flex; flex-direction:column; gap:8px">
+            <div class="divider"></div>
+            <div class="note" id="flag-note"></div>
+            <textarea id="flag-fallback" hidden readonly aria-label="Disputed answers to copy" style="width:100%; box-sizing:border-box; min-height:100px; border-radius:12px; border:2px solid #C4DDF4; padding:10px; font-size:14px; color:#14213D; background:#FFFFFF"></textarea>
+            <button class="btn-soft" id="flag-copy" type="button" style="align-self:flex-start; background:#E6F3FF">Copy disputed answers</button>
+          </div>
+        </section>
+        <section class="panel soft">
+          <h2>Your best climbs</h2>
+          <div class="note">Saved on this device.</div>
+          <div class="best" id="best"></div>
+        </section>
+      </div>
+      <div class="actions">
+        <button class="btn" id="again-btn" type="button">Climb again</button>
+        <button class="btn-soft big" id="menu-btn" type="button">Back to menu</button>
+      </div>
+    </div>
+  </section>
+  <footer class="site-foot"><span>Song clips are 30-second previews from Apple Music.</span></footer>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="ocard" id="ocard" role="dialog" aria-modal="true" aria-labelledby="o-title"></div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="readout" id="readout" hidden aria-hidden="true"><span id="ro-verdict"></span><b id="ro-amount"></b></div>
+<div class="zonecard" id="zonecard" role="status" hidden></div>
+<div class="skip-hint" id="skip-hint" hidden>Tap or press Enter to skip</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Data ---------- */
+// Zones from the bottom up. Underground zones have no checkpoints.
+const ZONES = [
+  {key:'hell',    name:'Hell',             at:-Infinity, under:true},
+  {key:'under',   name:'The Underworld',   at:-1500, under:true},
+  {key:'cellar',  name:'The Pub Cellar',   at:-600,  under:true},
+  {key:'roof',    name:'The Rooftops',     at:0},
+  {key:'cumulus', name:'Cumulus Heights',  at:1000},
+  {key:'storm',   name:'Storm Belt',       at:2500},
+  {key:'strato',  name:'Stratosphere',     at:4500},
+  {key:'aurora',  name:'Aurora Veil',      at:6500},
+  {key:'gates',   name:'The Pearly Gates', at:8500}
+];
+const GROUND = 3; // index of The Rooftops
+const HEAVEN = 11000;
+const VALUES = {1:100, 2:250, 3:500};
+const DIFF = {1:'Easy', 2:'Medium', 3:'Hard'};
+const PENALTY = 150, HINT_COST = 100, SPEED_MAX = 150;
+const CATS = ['General Knowledge','Geography','Science & Nature','History','Music','Film & TV','Sport','Food & Drink'];
+// Chance of easy / medium / hard by zone (solo climbs)
+const DIFF_WEIGHTS = {hell:[.8,.2,0], under:[.8,.2,0], cellar:[.75,.25,0], roof:[.65,.35,0], cumulus:[.35,.5,.15], storm:[.15,.55,.3], strato:[.05,.45,.5], aurora:[0,.35,.65], gates:[0,.2,.8]};
+
+// [category, difficulty, question, answer, also accepted, fun fact, numeric]
+const RAW = [
+  [0,1,'How many days are in a leap year?','366',[],'The extra day, 29 February, keeps the calendar in step with Earth’s orbit around the Sun.',1],
+  [0,1,'What colour do you get by mixing blue and yellow paint?','Green',[],'Printers make green by mixing cyan and yellow ink.'],
+  [0,1,'How many sides does a hexagon have?','6',[],'Bees build hexagonal cells because the shape holds the most honey for the least wax.',1],
+  [0,2,'What is the hardest natural substance?','Diamond',['diamonds'],'Diamond is pure carbon, the same element as the graphite in a pencil.'],
+  [0,2,'How many minutes are in a day?','1440',[],'That makes 86,400 seconds in a day.',1],
+  [0,2,'What is the largest ocean on Earth?','Pacific',['pacific ocean'],'The Pacific covers more area than all of Earth’s land put together.'],
+  [0,3,'What is the longest bone in the human body?','Femur',['thigh bone','thighbone'],'Your femur is roughly a quarter of your height.'],
+  [0,3,'In Greek mythology, who flew too close to the Sun?','Icarus',[],'His father, Daedalus, built the wings from feathers and wax.'],
+
+  [1,1,'What is the capital of Japan?','Tokyo',[],'Tokyo was called Edo until 1868.'],
+  [1,1,'Which European country is shaped like a boot?','Italy',[],'The heel of the boot is the region of Apulia, also called Puglia.'],
+  [1,1,'On which continent is the Sahara Desert?','Africa',[],'The Sahara is roughly the size of the United States.'],
+  [1,2,'What is the capital of Australia?','Canberra',[],'Canberra was built as a compromise between rival cities Sydney and Melbourne.'],
+  [1,2,'What is the capital of Canada?','Ottawa',[],'Queen Victoria chose Ottawa as the capital in 1857.'],
+  [1,2,'Mount Everest sits on the border of Nepal and which other country?','China',['tibet'],'In 2020 Nepal and China jointly measured Everest at 8,848.86 metres.'],
+  [1,3,'What is the smallest country in the world by area?','Vatican City',['vatican','holy see','vatican city state'],'Vatican City covers less than half a square kilometre.'],
+  [1,3,'What is the longest river in Africa?','Nile',['river nile'],'The Nile flows north for about 6,650 km into the Mediterranean Sea.'],
+  [1,3,'What is the capital of New Zealand?','Wellington',[],'Wellington is the southernmost capital city of any country.'],
+
+  [2,1,'Which planet is known as the Red Planet?','Mars',[],'Iron oxide, better known as rust, gives Martian soil its red colour.'],
+  [2,1,'Which gas do plants absorb from the air to make food?','Carbon dioxide',['co2','c02'],'Plants release oxygen as a by-product of photosynthesis.'],
+  [2,2,'Which element has the chemical symbol Fe?','Iron',[],'Fe comes from ferrum, the Latin word for iron.'],
+  [2,2,'What is the chemical symbol for gold?','Au',[],'Au comes from aurum, the Latin word for gold.'],
+  [2,2,'How many bones are in the adult human body?','206',[],'Babies are born with around 300 bones, and some fuse together as they grow.',1],
+  [2,3,'Which planet has the most confirmed moons?','Saturn',[],'Saturn has 274 confirmed moons, more than all the other planets put together.'],
+  [2,3,'What is the only mammal capable of true flight?','Bat',['bats'],'There are more than 1,400 species of bat, about a fifth of all mammal species.'],
+  [2,3,'Which gas makes up most of Earth’s atmosphere?','Nitrogen',[],'Nitrogen makes up about 78% of the air you breathe.'],
+
+  [3,1,'Who was the first person to walk on the Moon?','Neil Armstrong',['armstrong'],'Armstrong stepped onto the Moon in July 1969, during the Apollo 11 mission.'],
+  [3,1,'In which country are the Pyramids of Giza?','Egypt',[],'The Great Pyramid was the tallest human-made structure in the world for over 3,800 years.'],
+  [3,2,'In which year did the Berlin Wall fall?','1989',[],'The wall had divided Berlin for 28 years.',1],
+  [3,2,'In which year did the Titanic sink?','1912',[],'The Titanic sank on its maiden voyage, from Southampton to New York.',1],
+  [3,2,'Who was the first President of the United States?','George Washington',['washington'],'Washington is the only US president who never lived in the White House.'],
+  [3,2,'Who was the British Prime Minister for most of World War II?','Winston Churchill',['churchill'],'Churchill also won the Nobel Prize in Literature, in 1953.'],
+  [3,3,'Which giant statue, one of the Seven Wonders, stood at the harbour of Rhodes?','The Colossus',['colossus of rhodes','colossus'],'The bronze statue stood for only about 54 years before an earthquake toppled it.'],
+  [3,3,'In which year was the Battle of Hastings?','1066',[],'The Bayeux Tapestry tells the story of the battle and is nearly 70 metres long.',1],
+
+  [4,1,'How many strings does a standard guitar have?','6',[],'Most bass guitars have four strings, though some have five or six.',1],
+  [4,1,'Which instrument has 88 keys?','Piano',['pianoforte'],'A standard piano has 52 white keys and 36 black keys.'],
+  [4,1,'Freddie Mercury was the lead singer of which band?','Queen',[],'Freddie Mercury was born Farrokh Bulsara, in Zanzibar.'],
+  [4,2,'Which band released the album Abbey Road?','The Beatles',['beatles'],'The zebra crossing on the album cover is outside Abbey Road Studios in London.'],
+  [4,2,'Which country does the band ABBA come from?','Sweden',[],'ABBA won the 1974 Eurovision Song Contest with “Waterloo”.'],
+  [4,2,'Which singer is known as the Queen of Pop?','Madonna',[],'Her full name is Madonna Louise Ciccone.'],
+  [4,3,'What was Elvis Presley’s middle name?','Aaron',['aron'],'His birth certificate spells it Aron, with one A.'],
+  [4,3,'Which composer wrote the Moonlight Sonata?','Beethoven',['ludwig van beethoven'],'The nickname “Moonlight” came from a music critic after Beethoven’s death.'],
+
+  [5,1,'What is the name of the wizarding school in Harry Potter?','Hogwarts',[],'The Hogwarts motto translates as “Never tickle a sleeping dragon”.'],
+  [5,1,'What kind of fish is Nemo in Finding Nemo?','Clownfish',['clown fish','anemonefish'],'Clownfish live among stinging sea anemones, protected by a coat of mucus.'],
+  [5,1,'Which sitcom is set around the Central Perk coffee shop?','Friends',[],'Friends ran for ten seasons, from 1994 to 2004.'],
+  [5,2,'Who directed Jaws and E.T.?','Steven Spielberg',['spielberg'],'Jaws (1975) is often called the first summer blockbuster.'],
+  [5,2,'In which fictional African country is Black Panther set?','Wakanda',[],'Wakanda’s wealth comes from vibranium, a fictional metal.'],
+  [5,2,'In The Matrix, what colour is the pill Neo takes?','Red',['red pill','the red pill'],'The blue pill would have sent Neo back to his ordinary life.'],
+  [5,3,'Which film features the line “I’ll be back”?','The Terminator',['terminator'],'Arnold Schwarzenegger has said a version of the line in many of his later films.'],
+  [5,3,'What was Pixar’s first feature-length film?','Toy Story',[],'Toy Story (1995) was the first feature film made entirely with computer animation.'],
+
+  [6,1,'How many players does a football (soccer) team have on the pitch?','11',[],'That makes 22 players on the pitch when both teams are at full strength.',1],
+  [6,1,'In which sport would you perform a slam dunk?','Basketball',[],'James Naismith invented basketball in 1891, using peach baskets as hoops.'],
+  [6,2,'How many players does a rugby union team have on the pitch?','15',[],'Rugby league teams have 13 players on the pitch.',1],
+  [6,2,'How many holes are on a standard golf course?','18',[],'St Andrews in Scotland set the standard of 18 holes in 1764.',1],
+  [6,2,'In tennis, what is a score of zero called?','Love',[],'One theory says it comes from l’oeuf, French for egg, because a zero looks like one.'],
+  [6,2,'Which country hosted the 2016 Summer Olympics?','Brazil',[],'Rio de Janeiro was the first South American city to host the Summer Olympics.'],
+  [6,3,'Which country has won the most men’s FIFA World Cups?','Brazil',[],'Brazil has won five times and has played at every World Cup finals tournament.'],
+  [6,3,'How long is a marathon in miles, to the nearest mile?','26',['26.2'],'A marathon is 26.2 miles, or 42.195 km.',1],
+
+  [7,1,'Which country does Gouda cheese come from?','Netherlands',['holland','the netherlands'],'Gouda is named after the Dutch city where it was traded.'],
+  [7,1,'What is the main ingredient in guacamole?','Avocado',['avocados'],'Avocados are technically a fruit, and a type of large berry.'],
+  [7,1,'Which fruit is used to make cider?','Apple',['apples'],'Perry is made the same way as cider, but from pears.'],
+  [7,2,'Which nut is the main ingredient in marzipan?','Almond',['almonds'],'Marzipan is mostly ground almonds and sugar.'],
+  [7,2,'What is sushi often wrapped in?','Seaweed',['nori'],'The dried seaweed sheets used for sushi are called nori.'],
+  [7,2,'Which spirit is the base of a mojito?','Rum',['white rum'],'A mojito is rum, lime, sugar, mint and soda water.'],
+  [7,3,'Which expensive spice comes from the crocus flower?','Saffron',[],'It takes around 150 crocus flowers to make one gram of saffron.'],
+  [7,3,'What type of pastry are profiteroles made from?','Choux',['choux pastry'],'Choux means cabbage in French, because the little puffs look like cabbages.'],
+
+  /* ---- Expansion: General Knowledge ---- */
+  [0,1,'How many colours are in a rainbow?','7',[],'The traditional seven are red, orange, yellow, green, blue, indigo and violet.',1],
+  [0,1,'What is the opposite direction to north?','South',[],'A compass points to magnetic north, which is not quite the same place as the geographic North Pole.'],
+  [0,1,'How many hours are in a day?','24',[],'Earth actually takes about 23 hours 56 minutes to spin once relative to the stars.',1],
+  [0,1,'What sweet food do bees make?','Honey',[],'A single worker bee makes only about a twelfth of a teaspoon of honey in its whole life.'],
+  [0,1,'How many legs does a spider have?','8',[],'Spiders are arachnids, not insects. Insects have six legs.',1],
+  [0,1,'In which city is the Eiffel Tower?','Paris',[],'The Eiffel Tower was built for the 1889 World’s Fair and was meant to be temporary.'],
+  [0,2,'How many years are in a millennium?','1000',[],'The third millennium began on 1 January 2001, not 2000.',1],
+  [0,2,'What is the name for a fear of spiders?','Arachnophobia',[],'In Greek myth, Arachne was turned into a spider after challenging the goddess Athena to a weaving contest.'],
+  [0,2,'How many cards are in a standard deck, without jokers?','52',[],'Count jacks, queens and kings as 11, 12 and 13, and the whole deck adds up to 364.',1],
+  [0,2,'What is the currency of Japan?','Yen',[],'The yen was introduced in 1871.'],
+  [0,2,'What is the name of a shape with eight sides?','Octagon',[],'Stop signs in many countries are octagons, so drivers can recognise them even from behind.'],
+  [0,2,'Which day of the week is named after the Norse god Thor?','Thursday',[],'Wednesday is named after Odin, who was also called Woden.'],
+  [0,2,'How many zeros are in one million?','6',[],'In modern usage, a billion has nine.',1],
+  [0,2,'What is a baby kangaroo called?','Joey',[],'A newborn joey is about the size of a jellybean.'],
+  [0,2,'How many squares are on a chessboard?','64',[],'Count squares of every size, from 1×1 up to 8×8, and there are 204.',1],
+  [0,3,'Which language has the most native speakers in the world?','Mandarin',['mandarin chinese','chinese'],'Mandarin has the most native speakers, but English has the most speakers in total.'],
+  [0,3,'What instrument is used to measure air pressure?','Barometer',[],'Evangelista Torricelli invented the mercury barometer in 1643.'],
+  [0,3,'What is the national animal of Scotland?','Unicorn',['the unicorn'],'The unicorn has been a Scottish royal symbol since the 1300s.'],
+  [0,3,'Which is the only letter that doesn’t appear in any US state name?','Q',[],'J was the other candidate, but it appears in New Jersey.'],
+  [0,3,'What is the collective noun for a group of crows?','Murder',['a murder'],'A group of owls is called a parliament.'],
+  [0,3,'What is the word for something that reads the same backwards, like “level”?','Palindrome',[],'James Joyce coined “tattarrattat”, one of the longest palindromes in the Oxford English Dictionary.'],
+
+  /* ---- Expansion: Geography ---- */
+  [1,1,'What is the capital of Spain?','Madrid',[],'Madrid sits almost exactly in the middle of Spain.'],
+  [1,1,'Which country is home to the kangaroo?','Australia',[],'There are more kangaroos than people in Australia.'],
+  [1,1,'What is the capital of Germany?','Berlin',[],'Berlin has more bridges than Venice.'],
+  [1,1,'What is the largest continent by area?','Asia',[],'Asia covers about 30% of Earth’s land.'],
+  [1,1,'In which country is the Taj Mahal?','India',[],'Around 20,000 workers took about 20 years to build it.'],
+  [1,1,'Which river flows through London?','Thames',['river thames'],'The Thames is about 346 km long.'],
+  [1,1,'How many states are in the USA?','50',[],'Hawaii became the 50th state in 1959.',1],
+  [1,2,'What is the capital of Brazil?','Brasília',[],'Brasília was built from scratch and became the capital in 1960.'],
+  [1,2,'What is the largest country in the world by area?','Russia',[],'Russia spans 11 time zones.'],
+  [1,2,'What is the capital of Turkey?','Ankara',[],'Istanbul is Turkey’s biggest city, but Ankara has been the capital since 1923.'],
+  [1,2,'Which US state is nicknamed the Sunshine State?','Florida',[],'Florida has the longest coastline of the mainland US states.'],
+  [1,2,'What is the highest mountain in Africa?','Kilimanjaro',['mount kilimanjaro','mt kilimanjaro'],'Kilimanjaro is a dormant volcano in Tanzania.'],
+  [1,2,'What is the capital of Egypt?','Cairo',[],'Cairo sits on the Nile, just south of where the river fans out into its delta.'],
+  [1,3,'What is the capital of Switzerland?','Bern',['berne'],'Switzerland’s constitution names no capital. Bern is officially the “federal city”.'],
+  [1,3,'Which country has the most islands in the world?','Sweden',[],'Sweden has about 267,000 islands, though fewer than 1,000 have people living on them.'],
+  [1,3,'What is the deepest ocean trench on Earth?','Mariana Trench',['mariana','marianas trench','the mariana trench'],'Its deepest point, Challenger Deep, is about 11 km down.'],
+  [1,3,'What is the capital of Morocco?','Rabat',[],'Casablanca and Marrakesh are bigger, but Rabat is the capital.'],
+  [1,3,'In which country is Angel Falls, the world’s highest waterfall?','Venezuela',[],'Angel Falls drops about 979 metres.'],
+  [1,3,'What is the capital of Iceland?','Reykjavík',[],'Reykjavík is the northernmost capital of any country.'],
+  [1,3,'Lake Titicaca lies on the border of Peru and which other country?','Bolivia',[],'At about 3,800 metres up, it is often called the highest navigable lake in the world.'],
+
+  /* ---- Expansion: Science & Nature ---- */
+  [2,1,'What is the largest planet in our solar system?','Jupiter',[],'More than 1,300 Earths could fit inside Jupiter.'],
+  [2,1,'What is H₂O better known as?','Water',[],'Water is one of the few substances that expands when it freezes.'],
+  [2,1,'What force keeps us on the ground?','Gravity',[],'On the Moon, gravity is about a sixth as strong as on Earth.'],
+  [2,1,'What is the closest star to Earth?','The Sun',['sun'],'Sunlight takes about 8 minutes 20 seconds to reach Earth.'],
+  [2,1,'How many planets are in our solar system?','8',[],'Pluto was reclassified as a dwarf planet in 2006.',1],
+  [2,1,'What does a caterpillar turn into?','Butterfly',['butterflies','moth','moths'],'Inside the chrysalis, most of the caterpillar’s body breaks down and is rebuilt.'],
+  [2,1,'Which organ pumps blood around your body?','Heart',[],'An adult heart beats around 100,000 times a day.'],
+  [2,1,'At what temperature in Celsius does water boil at sea level?','100',[],'At the top of Everest, water boils at roughly 70°C.',1],
+  [2,2,'At what temperature in Fahrenheit does water freeze?','32',[],'Water boils at 212°F at sea level.',1],
+  [2,2,'What is the chemical symbol for sodium?','Na',[],'Na comes from natrium, the element’s Latin name.'],
+  [2,2,'Which planet is closest to the Sun?','Mercury',[],'A year on Mercury lasts just 88 Earth days.'],
+  [2,2,'What is the largest organ of the human body?','Skin',['the skin'],'An adult’s skin weighs around 3 to 4 kilograms.'],
+  [2,2,'What kind of animal is a Komodo dragon?','Lizard',[],'It is the largest living lizard and can grow up to 3 metres long.'],
+  [2,2,'Which part of a cell is known as its powerhouse?','Mitochondria',['mitochondrion'],'Mitochondria have their own DNA, which you inherit from your mother.'],
+  [2,2,'How many hearts does an octopus have?','3',[],'Its blood is blue because it carries oxygen with copper instead of iron.',1],
+  [2,2,'What is the name of the galaxy we live in?','Milky Way',['the milky way'],'The Milky Way contains somewhere between 100 and 400 billion stars.'],
+  [2,2,'Which scientist developed the theory of general relativity?','Albert Einstein',['einstein'],'Einstein published general relativity in 1915.'],
+  [2,3,'What is the chemical symbol for potassium?','K',[],'K comes from kalium, the element’s Latin name.'],
+  [2,3,'What is the most common element in the universe?','Hydrogen',[],'Hydrogen makes up about three-quarters of the normal matter in the universe.'],
+  [2,3,'Which blood type is known as the universal donor?','O negative',['o neg','o minus','onegative'],'O negative red cells can be given to almost anyone, so emergency teams often carry it.'],
+  [2,3,'What is the scientific study of earthquakes called?','Seismology',[],'The Richter scale, devised in 1935, has largely been replaced by the moment magnitude scale.'],
+  [2,3,'What is the smallest bone in the human body?','Stapes',['stirrup','stirrup bone'],'The stapes sits in the middle ear and is about 3 millimetres long.'],
+
+  /* ---- Expansion: History ---- */
+  [3,1,'In which country did the ancient Olympic Games begin?','Greece',[],'By tradition, the ancient Games began at Olympia in 776 BC.'],
+  [3,1,'Which empire built the Colosseum?','Roman Empire',['roman','romans','rome','the romans'],'The Colosseum could hold an estimated 50,000 or more spectators.'],
+  [3,1,'Which British monarch reigned the longest?','Elizabeth II',['elizabeth','queen elizabeth','elizabeth 2','queen elizabeth ii','elizabeth the second'],'Queen Elizabeth II reigned for 70 years, from 1952 to 2022.'],
+  [3,1,'Which country gave the Statue of Liberty to the USA?','France',[],'The statue was dedicated in 1886.'],
+  [3,1,'In which year did World War II end?','1945',[],'The war in Europe ended in May 1945, and in Asia that September.',1],
+  [3,2,'Which French queen is said to have said “Let them eat cake”?','Marie Antoinette',['antoinette'],'There is no evidence she ever said it.'],
+  [3,2,'Who was the first woman to fly solo across the Atlantic?','Amelia Earhart',['earhart'],'She made the flight in 1932.'],
+  [3,2,'What was the name of the ship that carried the Pilgrims to America in 1620?','Mayflower',['the mayflower'],'The Mayflower carried 102 passengers.'],
+  [3,2,'Which Roman wall runs across northern England?','Hadrian’s Wall',['hadrian','hadrians wall'],'It runs for about 73 miles (117 km) from coast to coast.'],
+  [3,2,'Which boy pharaoh’s tomb was discovered in 1922?','Tutankhamun',['tutankhamen','king tut','tut'],'Howard Carter found the tomb in the Valley of the Kings.'],
+  [3,2,'Who painted the ceiling of the Sistine Chapel?','Michelangelo',[],'He painted it between 1508 and 1512.'],
+  [3,2,'In which year did World War I begin?','1914',[],'It was triggered by the assassination of Archduke Franz Ferdinand in Sarajevo.',1],
+  [3,2,'Which English king had six wives?','Henry VIII',['henry 8','henry the eighth','king henry viii'],'Divorced, beheaded, died; divorced, beheaded, survived.'],
+  [3,2,'In which year did Christopher Columbus first reach the Americas?','1492',[],'He landed in the Bahamas, believing he had reached Asia.',1],
+  [3,2,'Which Roman city was buried by the eruption of Mount Vesuvius in AD 79?','Pompeii',[],'The ash preserved the city so well that loaves of bread survived, turned to charcoal.'],
+  [3,3,'Who was the first Roman emperor?','Augustus',['octavian','caesar augustus'],'Julius Caesar was never emperor. His adopted son Augustus was.'],
+  [3,3,'What was the name of the first artificial satellite?','Sputnik',['sputnik 1'],'The Soviet Union launched it in 1957.'],
+  [3,3,'Who wrote The Communist Manifesto with Karl Marx?','Friedrich Engels',['engels'],'It was published in 1848.'],
+  [3,3,'In which year did the Great Fire of London happen?','1666',[],'It started in a bakery on Pudding Lane.',1],
+  [3,3,'Which civilisation built Machu Picchu?','Inca',['incas','the inca','inca empire','the incas'],'It was built in the 1400s, high in the Andes of Peru.'],
+
+  /* ---- Expansion: Music ---- */
+  [4,1,'Which pop star released the album Thriller?','Michael Jackson',['jackson'],'Thriller (1982) is the best-selling album of all time.'],
+  [4,1,'How many musicians are in a quartet?','4',[],'Five is a quintet, and eight is an octet.',1],
+  [4,1,'Which band recorded “Bohemian Rhapsody”?','Queen',[],'The song runs for almost six minutes and has no repeating chorus.'],
+  [4,1,'Which singer named her albums 19, 21, 25 and 30?','Adele',[],'Each album is named after roughly how old she was while making it.'],
+  [4,1,'In which country did reggae music begin?','Jamaica',[],'Bob Marley’s Legend is one of the best-selling reggae albums ever.'],
+  [4,2,'Taylor Swift’s 2014 album is named after which year?','1989',[],'She re-released it as 1989 (Taylor’s Version) in 2023.',1],
+  [4,2,'Which large stringed instrument has pedals and is plucked in an orchestra?','Harp',[],'A concert harp usually has 47 strings and seven pedals.'],
+  [4,2,'Who sang “Rocket Man” and “Your Song”?','Elton John',['elton'],'His birth name is Reginald Dwight.'],
+  [4,2,'Which rapper’s real name is Marshall Mathers?','Eminem',[],'His stage name comes from his initials, M and M.'],
+  [4,2,'Which band was fronted by Kurt Cobain?','Nirvana',[],'Nevermind knocked Michael Jackson’s Dangerous off the top of the US album chart in 1992.'],
+  [4,2,'Which composer wrote the opera The Magic Flute?','Mozart',['wolfgang amadeus mozart'],'Mozart wrote his first symphony at about the age of eight.'],
+  [4,2,'Which singer is nicknamed “The Boss”?','Bruce Springsteen',['springsteen'],'Born in the U.S.A. (1984) produced seven US top-ten singles.'],
+  [4,2,'What is the highest female singing voice called?','Soprano',[],'The lowest male singing voice is the bass.'],
+  [4,2,'How many lines are in a musical staff?','5',[],'A musical staff is also called a stave.',1],
+  [4,3,'How many symphonies did Beethoven complete?','9',[],'He was almost completely deaf when he wrote the Ninth.',1],
+  [4,3,'Which instrument is Yo-Yo Ma famous for playing?','Cello',['violoncello'],'Yo-Yo Ma has won more than 15 Grammy Awards.'],
+  [4,3,'What nationality is the singer Björk?','Icelandic',['iceland'],'She released her first album at the age of 11.'],
+  [4,3,'Who composed The Four Seasons?','Vivaldi',['antonio vivaldi'],'Vivaldi was a priest, nicknamed the Red Priest because of his red hair.'],
+
+  /* ---- Expansion: Film & TV ---- */
+  [5,1,'What colour is Shrek?','Green',[],'Shrek (2001) won the first ever Oscar for Best Animated Feature.'],
+  [5,1,'Which superhero is known as the Caped Crusader?','Batman',[],'Batman first appeared in Detective Comics in 1939.'],
+  [5,1,'What is the name of the snowman in Frozen?','Olaf',[],'Olaf is voiced by Josh Gad.'],
+  [5,1,'In which city does Spider-Man live?','New York',['new york city','nyc','queens'],'Peter Parker grew up in Queens.'],
+  [5,1,'Which Disney film follows a young lion called Simba?','The Lion King',['lion king'],'James Earl Jones voiced Mufasa in both the 1994 and 2019 versions.'],
+  [5,1,'What is the name of the cowboy toy in Toy Story?','Woody',['sheriff woody'],'Tom Hanks voices Woody.'],
+  [5,1,'Which fictional British spy has the code number 007?','James Bond',['bond'],'Ian Fleming named him after an American bird expert.'],
+  [5,2,'Who is the headmaster of Hogwarts for most of the Harry Potter series?','Dumbledore',['albus dumbledore'],'His full name is Albus Percival Wulfric Brian Dumbledore.'],
+  [5,2,'Who played Jack in the 1997 film Titanic?','Leonardo DiCaprio',['dicaprio','leonardo'],'Titanic won 11 Oscars, a record it shares with Ben-Hur and The Return of the King.'],
+  [5,2,'Which hobbit does Elijah Wood play in The Lord of the Rings?','Frodo',['frodo baggins'],'The trilogy was filmed in New Zealand.'],
+  [5,2,'In Breaking Bad, what subject does Walter White teach?','Chemistry',[],'Bryan Cranston won four Emmys for the role.'],
+  [5,2,'Which TV series is about the fight for the Iron Throne?','Game of Thrones',[],'It is based on George R. R. Martin’s A Song of Ice and Fire novels.'],
+  [5,2,'In the 1939 film The Wizard of Oz, what kind of slippers does Dorothy wear?','Ruby slippers',['ruby','rubies','ruby red slippers','red slippers','red'],'In L. Frank Baum’s original book, the slippers are silver.'],
+  [5,2,'Which actor played Iron Man in the Marvel films?','Robert Downey Jr',['robert downey junior','robert downey','downey jr','downey'],'Iron Man (2008) launched the Marvel Cinematic Universe.'],
+  [5,2,'Who directed Pulp Fiction?','Quentin Tarantino',['tarantino'],'Pulp Fiction won the Palme d’Or at Cannes in 1994.'],
+  [5,2,'Which actress played Hermione Granger in the Harry Potter films?','Emma Watson',['watson'],'She was nine years old when she was cast.'],
+  [5,3,'Which film won the very first Academy Award for Best Picture?','Wings',[],'Wings (1927) is a silent film about World War I fighter pilots.'],
+  [5,3,'In which fictional town is Stranger Things set?','Hawkins',[],'Hawkins is in Indiana.'],
+  [5,3,'What is the name of the island where Jurassic Park is built?','Isla Nublar',['nublar'],'It is a fictional island off the coast of Costa Rica.'],
+  [5,3,'Which Studio Ghibli film won the Oscar for Best Animated Feature in 2003?','Spirited Away',[],'Spirited Away was directed by Hayao Miyazaki.'],
+  [5,3,'What is the first name of Homer Simpson’s father?','Abe',['abraham','grampa','grandpa'],'Matt Groening named many Simpsons characters after his own family.'],
+
+  /* ---- Expansion: Sport ---- */
+  [6,1,'How many rings are on the Olympic flag?','5',[],'Its designer said every nation’s flag contains at least one of its colours.',1],
+  [6,1,'Which sport is played at Wimbledon?','Tennis',[],'Wimbledon is the oldest tennis tournament in the world, first held in 1877.'],
+  [6,1,'In which sport do players hit a shuttlecock?','Badminton',[],'A badminton smash can travel at more than 400 km/h.'],
+  [6,1,'What colour jersey does the leader of the Tour de France wear?','Yellow',[],'The colour comes from the yellow pages of L’Auto, the newspaper that founded the race.'],
+  [6,1,'In which sport do players pot balls with a cue on a table with six pockets?','Snooker',['pool','billiards'],'A maximum break in snooker is 147.'],
+  [6,2,'How many points is a touchdown worth in American football?','6',[],'A successful kick afterwards adds one more point.',1],
+  [6,2,'How many players does a basketball team have on court?','5',[],'NBA games have four 12-minute quarters.',1],
+  [6,2,'In golf, what is a score of one under par on a hole called?','Birdie',[],'Two under par is an eagle.'],
+  [6,2,'Which country did the martial art judo come from?','Japan',[],'Jigoro Kano founded judo in 1882.'],
+  [6,2,'How long is an Olympic swimming pool, in metres?','50',[],'Short-course pools are 25 metres long.',1],
+  [6,2,'Which boxer was known as “The Greatest”?','Muhammad Ali',['ali','cassius clay'],'He was born Cassius Clay and won Olympic gold in 1960.'],
+  [6,2,'How many balls are bowled in an over in cricket?','6',[],'Australia used eight-ball overs for many years, until 1979.',1],
+  [6,2,'Who has won the most Olympic gold medals?','Michael Phelps',['phelps'],'Michael Phelps won 23 Olympic gold medals.'],
+  [6,2,'In which city were the first modern Olympic Games held, in 1896?','Athens',[],'About 240 athletes from 14 nations took part.'],
+  [6,2,'In which sport is the Ryder Cup played?','Golf',[],'The Ryder Cup is played between teams from Europe and the United States.'],
+  [6,3,'Which country won the first FIFA World Cup, in 1930?','Uruguay',[],'Uruguay hosted that tournament too.'],
+  [6,3,'What is Canada’s national summer sport?','Lacrosse',[],'Ice hockey is Canada’s national winter sport.'],
+  [6,3,'Which man has won the most Grand Slam singles titles in tennis?','Novak Djokovic',['djokovic'],'Djokovic reached 24 Grand Slam singles titles at the 2023 US Open.'],
+  [6,3,'Which famous horse race is run at Aintree?','Grand National',['the grand national'],'Its 30 fences include the famous Becher’s Brook.'],
+  [6,3,'How many minutes does a rugby union match last, not counting stoppages?','80',[],'A match is two halves of 40 minutes.',1],
+  [6,3,'Which Formula 1 driver has won the most Grands Prix?','Lewis Hamilton',['hamilton'],'Hamilton took his 100th Grand Prix win in 2021.'],
+
+  /* ---- Expansion: Food & Drink ---- */
+  [7,1,'What is the main ingredient in hummus?','Chickpeas',['chickpea','garbanzo','garbanzo beans'],'Hummus is the Arabic word for chickpea.'],
+  [7,1,'Which country is famous for pizza and pasta?','Italy',[],'The Margherita pizza is said to be named after Queen Margherita of Italy.'],
+  [7,1,'What is the main ingredient of an omelette?','Eggs',['egg'],'The word omelette comes from French.'],
+  [7,1,'Which vegetable are chips, or French fries, made from?','Potato',['potatoes'],'Potatoes were first grown in the Andes of South America.'],
+  [7,1,'Which drink is made from fermented grapes?','Wine',[],'The oldest known winery, found in a cave in Armenia, is about 6,100 years old.'],
+  [7,1,'What kind of food is Stilton?','Cheese',[],'Only cheese made in Derbyshire, Leicestershire or Nottinghamshire can be called Stilton.'],
+  [7,2,'What is tofu made from?','Soya beans',['soy','soya','soybeans','soy beans','soybean','soya bean'],'Tofu is made by curdling soy milk, much like cheese is made from milk.'],
+  [7,2,'What is the main ingredient in paella?','Rice',[],'Paella comes from Valencia, in Spain.'],
+  [7,2,'Which fruit is dried to make prunes?','Plum',['plums'],'Raisins are dried grapes, and sultanas are dried white grapes.'],
+  [7,2,'What is the Italian name for a small, strong shot of coffee?','Espresso',[],'A cappuccino is espresso topped with steamed and foamed milk.'],
+  [7,2,'Which country is kimchi from?','Korea',['south korea'],'Kimchi is usually made from fermented cabbage.'],
+  [7,2,'Which spirit is made from the agave plant?','Tequila',[],'By law, tequila comes mainly from the Mexican state of Jalisco.'],
+  [7,2,'What is the main flavour of the liqueur Kahlúa?','Coffee',[],'Kahlúa comes from Mexico.'],
+  [7,2,'What is the name of a tortilla folded around melted cheese and grilled?','Quesadilla',[],'Queso is Spanish for cheese.'],
+  [7,2,'Which Italian dessert is made with coffee-soaked sponge fingers and mascarpone?','Tiramisu',[],'Tiramisù means “pick me up” in Italian.'],
+  [7,2,'What is the national dish of Scotland?','Haggis',[],'Haggis is traditionally eaten on Burns Night, 25 January.'],
+  [7,2,'Which country does pad thai come from?','Thailand',[],'Pad thai was promoted as a national dish in the 1930s and 1940s.'],
+  [7,3,'What type of pastry is used to make baklava?','Filo',['phyllo','fillo'],'Baklava is layered with chopped nuts and soaked in syrup or honey.'],
+  [7,3,'Which country produces the most coffee in the world?','Brazil',[],'Brazil grows roughly a third of the world’s coffee.'],
+  [7,3,'What is the name of the scale that measures how hot chilli peppers are?','Scoville',['scoville scale','scoville units','scoville heat units'],'It is named after the pharmacist Wilbur Scoville, who devised it in 1912.'],
+  [7,3,'Which French sauce is made from egg yolks, butter and lemon juice?','Hollandaise',[],'Hollandaise is one of the five French “mother sauces”.'],
+  [7,3,'Which nuts are used in traditional pesto alla genovese?','Pine nuts',['pine nut','pinenuts','pignoli'],'Traditional pesto also uses basil, garlic, Parmesan and olive oil.']
+];
+const Q = RAW.map((r, i) => ({id:'q' + i, c:r[0], d:r[1], q:r[2], a:r[3], alt:r[4], f:r[5], num:!!r[6]}));
+// The big question bank ships beside the page as questions.json and is added once it loads.
+// If it can't load, the game still plays with the questions above.
+const BANK = {extra:0};
+try{
+  fetch('questions.json').then((res) => res.ok ? res.json() : []).then((rows) => {
+    if(!Array.isArray(rows)) return;
+    rows.forEach((r, i) => { if(Array.isArray(r) && r.length >= 6) Q.push({id:'x' + i, c:r[0], d:r[1], q:r[2], a:r[3], alt:r[4] || [], f:r[5], num:r[6] === 1}); });
+    BANK.extra = rows.length;
+    const el = document.getElementById('bank-count'); if(el) el.textContent = Q.length.toLocaleString('en-US') + ' questions';
+  }).catch(() => {});
+}catch(e){}
+
+
+/* ---------- Final Burn: bonus round lists ---------- */
+// Each entry: display name, then other accepted spellings separated by |
+const BURN = [
+  {cat:'Countries in Europe', noun:'countries', items:['Albania','Andorra','Armenia','Austria','Azerbaijan','Belarus','Belgium','Bosnia and Herzegovina|bosnia|bosnia herzegovina','Bulgaria','Croatia','Cyprus','Czechia|czech republic','Denmark','England','Estonia','Finland','France','Georgia','Germany','Greece','Hungary','Iceland','Ireland|republic of ireland|eire','Italy','Kosovo','Latvia','Liechtenstein','Lithuania','Luxembourg','Malta','Moldova','Monaco','Montenegro','Netherlands|holland','North Macedonia|macedonia','Northern Ireland','Norway','Poland','Portugal','Romania','Russia','San Marino','Scotland','Serbia','Slovakia','Slovenia','Spain','Sweden','Switzerland','Turkey|turkiye','Ukraine','United Kingdom|uk|britain|great britain','Vatican City|vatican|holy see','Wales']},
+  {cat:'Countries in Africa', noun:'countries', items:['Algeria','Angola','Benin','Botswana','Burkina Faso','Burundi','Cameroon','Cape Verde|cabo verde','Central African Republic','Chad','Comoros','Democratic Republic of the Congo|dr congo|drc|democratic republic of congo|congo kinshasa','Republic of the Congo|congo|republic of congo|congo brazzaville','Djibouti','Egypt','Equatorial Guinea','Eritrea','Eswatini|swaziland','Ethiopia','Gabon','Gambia','Ghana','Guinea','Guinea-Bissau','Ivory Coast|cote d ivoire|cote divoire','Kenya','Lesotho','Liberia','Libya','Madagascar','Malawi','Mali','Mauritania','Mauritius','Morocco','Mozambique','Namibia','Niger','Nigeria','Rwanda','Sao Tome and Principe|sao tome','Senegal','Seychelles','Sierra Leone','Somalia','South Africa','South Sudan','Sudan','Tanzania','Togo','Tunisia','Uganda','Zambia','Zimbabwe']},
+  {cat:'US states', noun:'states', items:['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming']},
+  {cat:'Chemical elements', noun:'elements', items:['Hydrogen','Helium','Lithium','Beryllium','Boron','Carbon','Nitrogen','Oxygen','Fluorine','Neon','Sodium','Magnesium','Aluminium|aluminum','Silicon','Phosphorus','Sulfur|sulphur','Chlorine','Argon','Potassium','Calcium','Scandium','Titanium','Vanadium','Chromium','Manganese','Iron','Cobalt','Nickel','Copper','Zinc','Gallium','Germanium','Arsenic','Selenium','Bromine','Krypton','Rubidium','Strontium','Yttrium','Zirconium','Niobium','Molybdenum','Technetium','Ruthenium','Rhodium','Palladium','Silver','Cadmium','Indium','Tin','Antimony','Tellurium','Iodine','Xenon','Caesium|cesium','Barium','Lanthanum','Cerium','Praseodymium','Neodymium','Promethium','Samarium','Europium','Gadolinium','Terbium','Dysprosium','Holmium','Erbium','Thulium','Ytterbium','Lutetium','Hafnium','Tantalum','Tungsten','Rhenium','Osmium','Iridium','Platinum','Gold','Mercury','Thallium','Lead','Bismuth','Polonium','Astatine','Radon','Francium','Radium','Actinium','Thorium','Protactinium','Uranium','Neptunium','Plutonium','Americium','Curium','Berkelium','Californium','Einsteinium','Fermium','Mendelevium','Nobelium','Lawrencium','Rutherfordium','Dubnium','Seaborgium','Bohrium','Hassium','Meitnerium','Darmstadtium','Roentgenium','Copernicium','Nihonium','Flerovium','Moscovium','Livermorium','Tennessine','Oganesson']},
+  {cat:'Fruits', noun:'fruits', items:['Apple','Apricot','Avocado','Banana','Bilberry','Blackberry','Blackcurrant','Blood orange','Blueberry','Boysenberry','Breadfruit','Cantaloupe','Cherimoya|custard apple','Cherry','Clementine','Cloudberry','Coconut','Cranberry','Damson','Date','Dragon fruit|dragonfruit|pitaya','Durian','Elderberry','Feijoa','Fig','Gooseberry','Grape','Grapefruit','Guava','Honeydew|honeydew melon','Huckleberry','Jackfruit','Kiwi|kiwi fruit|kiwifruit','Kumquat','Lemon','Lime','Lingonberry','Loganberry','Lychee|litchi','Mandarin','Mango','Mangosteen','Melon','Mulberry','Nectarine','Olive','Orange','Papaya','Passion fruit|passionfruit','Peach','Pear','Persimmon|sharon fruit','Physalis','Pineapple','Plantain','Plum','Pomegranate','Pomelo','Prickly pear','Quince','Rambutan','Raspberry','Redcurrant','Satsuma','Sloe','Star fruit|starfruit|carambola','Strawberry','Tamarind','Tangerine','Tomato','Ugli fruit|ugli','Watermelon','Yuzu']},
+  {cat:'Dog breeds', noun:'breeds', items:['Labrador|labrador retriever|lab','Golden Retriever','German Shepherd|alsatian','Bulldog|english bulldog|british bulldog','French Bulldog|frenchie','Poodle','Beagle','Rottweiler','Dachshund|sausage dog','Boxer','Yorkshire Terrier|yorkie','Chihuahua','Pug','Border Collie','Cocker Spaniel','Springer Spaniel','Cavalier King Charles Spaniel|cavalier king charles|king charles spaniel|cavalier','Shih Tzu','Great Dane','Dalmatian','Dobermann|doberman|doberman pinscher','Husky|siberian husky','Pomeranian','Greyhound','Whippet','Jack Russell|jack russell terrier','Staffordshire Bull Terrier|staffy|staffie','Bull Terrier','Border Terrier','West Highland Terrier|westie|west highland white terrier','Scottish Terrier|scottie','Bichon Frise|bichon','Maltese','Schnauzer','Basset Hound','Bloodhound','Saint Bernard|st bernard','Newfoundland','Bernese Mountain Dog','Akita','Shiba Inu','Chow Chow','Samoyed','Alaskan Malamute|malamute','Corgi|welsh corgi','Weimaraner','Vizsla','Pointer','Irish Setter|setter|red setter','Afghan Hound','Lhasa Apso','Shar Pei','Rough Collie|collie','Old English Sheepdog','Labradoodle','Cockapoo','Papillon','Basenji','Rhodesian Ridgeback','Irish Wolfhound','Mastiff','Bullmastiff','Pit Bull|pitbull|american pit bull terrier','Australian Shepherd','Airedale|airedale terrier','Havanese']},
+  {cat:'Songs by the Beatles', noun:'songs', items:['Hey Jude','Let It Be','Yesterday','Help!','Something','Come Together','Here Comes the Sun','Yellow Submarine','Penny Lane','Strawberry Fields Forever|strawberry fields','All You Need Is Love','Twist and Shout','Love Me Do','She Loves You','I Want to Hold Your Hand','A Hard Day’s Night|hard days night','Can’t Buy Me Love','Eleanor Rigby','Lucy in the Sky with Diamonds','Get Back','Ticket to Ride','Day Tripper','We Can Work It Out','Paperback Writer','Revolution','Blackbird','Norwegian Wood','In My Life','Michelle','Girl','Nowhere Man','Drive My Car','Eight Days a Week|8 days a week','The Long and Winding Road','Across the Universe','A Day in the Life','With a Little Help from My Friends','Sgt. Pepper’s Lonely Hearts Club Band|sgt peppers|sergeant pepper','Octopus’s Garden|octopuses garden','Ob-La-Di, Ob-La-Da|obladi oblada','While My Guitar Gently Weeps','Helter Skelter','Back in the U.S.S.R.|back in the ussr','I Am the Walrus','Magical Mystery Tour','Please Please Me','From Me to You','I Feel Fine','Hello, Goodbye','Lady Madonna','The Ballad of John and Yoko','Don’t Let Me Down','I Saw Her Standing There','All My Loving','And I Love Her','Here, There and Everywhere','Got to Get You into My Life','Taxman','Golden Slumbers','Because','Rain','Dear Prudence','Julia','Birthday','Hey Bulldog','Free as a Bird']},
+  {cat:'Shakespeare plays', noun:'plays', items:['Hamlet','Macbeth','Othello','King Lear|lear','Romeo and Juliet','Julius Caesar','A Midsummer Night’s Dream|midsummer nights dream','The Tempest','Twelfth Night','Much Ado About Nothing','As You Like It','The Merchant of Venice','The Taming of the Shrew','The Comedy of Errors','The Merry Wives of Windsor','The Winter’s Tale','Antony and Cleopatra','Coriolanus','Titus Andronicus','Timon of Athens','Troilus and Cressida','Measure for Measure','All’s Well That Ends Well','Love’s Labour’s Lost','The Two Gentlemen of Verona','Cymbeline','Pericles','King John','Richard II|richard 2','Richard III|richard 3','Henry IV Part 1|henry iv|henry 4|henry 4 part 1','Henry IV Part 2|henry 4 part 2','Henry V|henry 5','Henry VI Part 1|henry vi|henry 6|henry 6 part 1','Henry VI Part 2|henry 6 part 2','Henry VI Part 3|henry 6 part 3','Henry VIII|henry 8','The Two Noble Kinsmen']},
+  {cat:'Pixar films', noun:'films', items:['Toy Story','A Bug’s Life','Toy Story 2','Monsters, Inc.|monsters inc','Finding Nemo','The Incredibles','Cars','Ratatouille','WALL-E|walle','Up','Toy Story 3','Cars 2','Brave','Monsters University','Inside Out','The Good Dinosaur','Finding Dory','Cars 3','Coco','Incredibles 2|the incredibles 2','Toy Story 4','Onward','Soul','Luca','Turning Red','Lightyear','Elemental','Inside Out 2','Elio']},
+  {cat:'Harry Potter characters', noun:'characters', items:['Harry Potter|harry','Hermione Granger|hermione','Ron Weasley|ron','Albus Dumbledore|dumbledore','Severus Snape|snape','Rubeus Hagrid|hagrid','Lord Voldemort|voldemort|tom riddle','Draco Malfoy|draco','Lucius Malfoy|lucius','Narcissa Malfoy|narcissa','Sirius Black|sirius','Remus Lupin|lupin','Peter Pettigrew|wormtail|pettigrew','Minerva McGonagall|mcgonagall','Neville Longbottom|neville','Luna Lovegood|luna','Ginny Weasley|ginny','Fred Weasley|fred','George Weasley|george','Percy Weasley|percy','Bill Weasley|bill','Charlie Weasley|charlie','Arthur Weasley|arthur','Molly Weasley|molly','Dobby','Kreacher','Hedwig','Cedric Diggory|cedric','Cho Chang|cho','Bellatrix Lestrange|bellatrix','Dolores Umbridge|umbridge','Gilderoy Lockhart|lockhart','Argus Filch|filch','Nymphadora Tonks|tonks','Alastor Moody|mad eye moody|moody','Horace Slughorn|slughorn','Sybill Trelawney|trelawney','Quirinus Quirrell|quirrell','Cornelius Fudge|fudge','Viktor Krum|krum','Fleur Delacour|fleur','Dudley Dursley|dudley','Vernon Dursley|vernon','Petunia Dursley|petunia','Lily Potter|lily','James Potter|james','Fawkes','Buckbeak','Nagini','Aragog','Gellert Grindelwald|grindelwald','Kingsley Shacklebolt|kingsley','Oliver Wood|oliver','Seamus Finnigan|seamus','Dean Thomas|dean','Moaning Myrtle|myrtle','Nearly Headless Nick','Peeves','Griphook','Ollivander','Crookshanks','Scabbers','Fang','Firenze','Grawp']},
+  {cat:'Summer Olympic sports (any Games)', noun:'sports', items:['Athletics|track and field','Swimming','Gymnastics','Cycling','Rowing','Sailing','Boxing','Wrestling','Judo','Taekwondo','Karate','Fencing','Archery','Shooting','Weightlifting','Equestrian|horse riding|dressage|showjumping|eventing','Football|soccer','Basketball','Volleyball','Beach Volleyball','Handball','Hockey|field hockey','Tennis','Table Tennis|ping pong','Badminton','Golf','Rugby|rugby sevens|rugby 7s','Canoeing|kayaking|canoe|kayak','Diving','Water Polo','Triathlon','Modern Pentathlon|pentathlon','Skateboarding','Surfing','Climbing|sport climbing|rock climbing','Breaking|breakdancing','Artistic Swimming|synchronised swimming|synchronized swimming','Trampoline|trampolining','BMX','Baseball','Softball','Cricket','Squash','Lacrosse','Tug of war','Flag football']},
+  {cat:'Greek gods and Titans', noun:'gods', items:['Zeus','Hera','Poseidon','Demeter','Athena','Apollo','Artemis','Ares','Aphrodite','Hephaestus','Hermes','Dionysus','Hades','Hestia','Persephone','Eros','Nike','Hecate','Pan','Helios','Selene','Eos','Gaia','Uranus|ouranos','Cronus|kronos|cronos','Rhea','Nemesis','Tyche','Hypnos','Thanatos','Iris','Hebe','Nyx','Asclepius','Morpheus','Triton','Prometheus','Atlas','Oceanus','Themis','Hyperion','Mnemosyne']},
+  {cat:'Star signs of the zodiac', noun:'star signs', items:['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces']}
+].map((b) => Object.assign(b, {items:b.items.map((s) => { const v = s.split('|'); return {name:v[0], variants:v}; })}));
+const BURN_EACH = 100, BURN_BOOST = 200;
+
+/* ---------- Music round: songs (played from Apple Music previews) ---------- */
+// [difficulty, decade, title, artist, other accepted titles, other accepted artists]
+const SONG_RAW = [
+  [1,'60s & 70s','Hey Jude','The Beatles',[],[]],
+  [1,'60s & 70s','Bohemian Rhapsody','Queen',[],[]],
+  [1,'60s & 70s','Dancing Queen','ABBA',[],[]],
+  [1,'60s & 70s','I Will Survive','Gloria Gaynor',[],['gaynor']],
+  [1,'60s & 70s','Stayin’ Alive','Bee Gees',['staying alive'],[]],
+  [1,'60s & 70s','Sweet Caroline','Neil Diamond',[],['diamond']],
+  [1,'60s & 70s','Respect','Aretha Franklin',[],['aretha']],
+  [1,'60s & 70s','Mamma Mia','ABBA',['mama mia'],[]],
+  [1,'60s & 70s','Don’t Stop Me Now','Queen',[],[]],
+  [1,'60s & 70s','Imagine','John Lennon',[],['lennon']],
+  [1,'60s & 70s','Y.M.C.A.','Village People',['ymca'],[]],
+  [1,'60s & 70s','Twist and Shout','The Beatles',[],[]],
+  [2,'60s & 70s','Superstition','Stevie Wonder',[],['wonder']],
+  [2,'60s & 70s','Mr. Blue Sky','Electric Light Orchestra',['mister blue sky'],['elo']],
+  [2,'60s & 70s','Hotel California','Eagles',[],[]],
+  [2,'60s & 70s','Go Your Own Way','Fleetwood Mac',[],[]],
+  [2,'60s & 70s','Dreams','Fleetwood Mac',[],[]],
+  [2,'60s & 70s','Le Freak','Chic',[],[]],
+  [2,'60s & 70s','Born to Be Wild','Steppenwolf',[],[]],
+  [2,'60s & 70s','Brown Eyed Girl','Van Morrison',[],['morrison']],
+  [2,'60s & 70s','(I Can’t Get No) Satisfaction','The Rolling Stones',['satisfaction','i cant get no satisfaction'],['rolling stones','stones']],
+  [2,'60s & 70s','Waterloo','ABBA',[],[]],
+  [2,'60s & 70s','Heart of Glass','Blondie',[],[]],
+  [2,'60s & 70s','Rocket Man','Elton John',[],['elton']],
+  [2,'60s & 70s','Space Oddity','David Bowie',[],['bowie']],
+  [2,'60s & 70s','September','Earth, Wind & Fire',[],['earth wind and fire']],
+  [3,'60s & 70s','“Heroes”','David Bowie',['heroes'],['bowie']],
+  [3,'60s & 70s','Paranoid','Black Sabbath',[],['sabbath']],
+  [3,'60s & 70s','Layla','Derek and the Dominos',[],['eric clapton','clapton']],
+  [3,'60s & 70s','Won’t Get Fooled Again','The Who',[],['who']],
+  [3,'60s & 70s','Waterloo Sunset','The Kinks',[],['kinks']],
+  [3,'60s & 70s','Gimme Shelter','The Rolling Stones',[],['rolling stones','stones']],
+  [3,'60s & 70s','Psycho Killer','Talking Heads',[],[]],
+  [3,'60s & 70s','London Calling','The Clash',[],['clash']],
+
+  [1,'80s','Billie Jean','Michael Jackson',[],['jackson']],
+  [1,'80s','Livin’ on a Prayer','Bon Jovi',['living on a prayer'],[]],
+  [1,'80s','Don’t Stop Believin’','Journey',['dont stop believing'],[]],
+  [1,'80s','Sweet Child o’ Mine','Guns N’ Roses',['sweet child of mine'],['guns and roses','guns n roses']],
+  [1,'80s','Take On Me','a-ha',[],['aha']],
+  [1,'80s','Girls Just Want to Have Fun','Cyndi Lauper',[],['lauper']],
+  [1,'80s','Like a Prayer','Madonna',[],[]],
+  [1,'80s','Wake Me Up Before You Go-Go','Wham!',['wake me up before you go go'],['wham','george michael']],
+  [1,'80s','Never Gonna Give You Up','Rick Astley',[],['astley']],
+  [1,'80s','Thriller','Michael Jackson',[],['jackson']],
+  [1,'80s','Eye of the Tiger','Survivor',[],[]],
+  [1,'80s','Africa','Toto',[],[]],
+  [2,'80s','Every Breath You Take','The Police',[],['police','sting']],
+  [2,'80s','Don’t You (Forget About Me)','Simple Minds',['dont you','dont you forget about me'],[]],
+  [2,'80s','Under Pressure','Queen & David Bowie',[],['queen','david bowie','bowie','queen and david bowie']],
+  [2,'80s','Here I Go Again','Whitesnake',[],[]],
+  [2,'80s','Material Girl','Madonna',[],[]],
+  [2,'80s','Footloose','Kenny Loggins',[],['loggins']],
+  [2,'80s','Purple Rain','Prince',[],[]],
+  [2,'80s','Tainted Love','Soft Cell',[],[]],
+  [2,'80s','Come On Eileen','Dexys Midnight Runners',[],['dexys','dexy’s midnight runners']],
+  [2,'80s','Ghostbusters','Ray Parker Jr.',[],['ray parker','ray parker junior']],
+  [2,'80s','Jump','Van Halen',[],[]],
+  [2,'80s','Walk Like an Egyptian','The Bangles',[],['bangles']],
+  [2,'80s','Total Eclipse of the Heart','Bonnie Tyler',[],['tyler']],
+  [2,'80s','Running Up That Hill','Kate Bush',['running up that hill a deal with god'],['bush']],
+  [3,'80s','Blue Monday','New Order',[],[]],
+  [3,'80s','Love Will Tear Us Apart','Joy Division',[],[]],
+  [3,'80s','There Is a Light That Never Goes Out','The Smiths',[],['smiths']],
+  [3,'80s','Once in a Lifetime','Talking Heads',[],[]],
+  [3,'80s','Just Like Heaven','The Cure',[],['cure']],
+  [3,'80s','Ace of Spades','Motörhead',[],['motorhead']],
+  [3,'80s','Fast Car','Tracy Chapman',[],['chapman']],
+  [3,'80s','The Killing Moon','Echo & the Bunnymen',['killing moon'],['echo and the bunnymen']],
+
+  [1,'90s','Wonderwall','Oasis',[],[]],
+  [1,'90s','Smells Like Teen Spirit','Nirvana',[],[]],
+  [1,'90s','Wannabe','Spice Girls',[],[]],
+  [1,'90s','…Baby One More Time','Britney Spears',['baby one more time','hit me baby one more time'],['britney']],
+  [1,'90s','Macarena','Los del Río',[],['los del rio']],
+  [1,'90s','I Want It That Way','Backstreet Boys',[],[]],
+  [1,'90s','Vogue','Madonna',[],[]],
+  [1,'90s','My Heart Will Go On','Celine Dion',[],['celine','céline dion']],
+  [1,'90s','Barbie Girl','Aqua',[],[]],
+  [1,'90s','Livin’ la Vida Loca','Ricky Martin',['living la vida loca'],[]],
+  [1,'90s','Ice Ice Baby','Vanilla Ice',[],[]],
+  [1,'90s','Gangsta’s Paradise','Coolio',['gangstas paradise'],[]],
+  [2,'90s','No Scrubs','TLC',[],[]],
+  [2,'90s','Waterfalls','TLC',[],[]],
+  [2,'90s','Torn','Natalie Imbruglia',[],['imbruglia']],
+  [2,'90s','Common People','Pulp',[],['jarvis cocker']],
+  [2,'90s','Song 2','Blur',[],[]],
+  [2,'90s','Bitter Sweet Symphony','The Verve',['bittersweet symphony'],['verve']],
+  [2,'90s','Creep','Radiohead',[],[]],
+  [2,'90s','Losing My Religion','R.E.M.',[],['rem']],
+  [2,'90s','Zombie','The Cranberries',[],['cranberries']],
+  [2,'90s','Don’t Look Back in Anger','Oasis',[],[]],
+  [2,'90s','Enter Sandman','Metallica',[],[]],
+  [2,'90s','Killing Me Softly with His Song','Fugees',['killing me softly'],['the fugees','lauryn hill']],
+  [2,'90s','Enjoy the Silence','Depeche Mode',[],[]],
+  [2,'90s','Basket Case','Green Day',[],[]],
+  [3,'90s','Teardrop','Massive Attack',[],[]],
+  [3,'90s','Glory Box','Portishead',[],[]],
+  [3,'90s','Firestarter','The Prodigy',[],['prodigy']],
+  [3,'90s','Karma Police','Radiohead',[],[]],
+  [3,'90s','1979','The Smashing Pumpkins',[],['smashing pumpkins']],
+  [3,'90s','Linger','The Cranberries',[],['cranberries']],
+  [3,'90s','Champagne Supernova','Oasis',[],[]],
+  [3,'90s','Black Hole Sun','Soundgarden',[],[]],
+
+  [1,'2000s','Crazy in Love','Beyoncé',[],['beyonce','beyonce and jay z']],
+  [1,'2000s','Hey Ya!','OutKast',['hey ya'],['outkast']],
+  [1,'2000s','Mr. Brightside','The Killers',['mister brightside'],['killers']],
+  [1,'2000s','Umbrella','Rihanna',[],[]],
+  [1,'2000s','Toxic','Britney Spears',[],['britney']],
+  [1,'2000s','Seven Nation Army','The White Stripes',[],['white stripes']],
+  [1,'2000s','Bad Romance','Lady Gaga',[],['gaga']],
+  [1,'2000s','Single Ladies (Put a Ring on It)','Beyoncé',['single ladies'],['beyonce']],
+  [1,'2000s','Hips Don’t Lie','Shakira',[],[]],
+  [1,'2000s','Viva la Vida','Coldplay',[],[]],
+  [1,'2000s','Yellow','Coldplay',[],[]],
+  [1,'2000s','I Gotta Feeling','The Black Eyed Peas',[],['black eyed peas']],
+  [2,'2000s','Valerie','Mark Ronson ft. Amy Winehouse',[],['mark ronson','amy winehouse','ronson','winehouse']],
+  [2,'2000s','Rehab','Amy Winehouse',[],['winehouse']],
+  [2,'2000s','Crazy','Gnarls Barkley',[],['cee lo green','danger mouse']],
+  [2,'2000s','In Da Club','50 Cent',['in the club'],['fifty cent']],
+  [2,'2000s','Lose Yourself','Eminem',[],[]],
+  [2,'2000s','Clocks','Coldplay',[],[]],
+  [2,'2000s','Chasing Cars','Snow Patrol',[],[]],
+  [2,'2000s','Since U Been Gone','Kelly Clarkson',['since you been gone'],['clarkson']],
+  [2,'2000s','Hey There Delilah','Plain White T’s',[],['plain white ts']],
+  [2,'2000s','Fix You','Coldplay',[],[]],
+  [2,'2000s','Use Somebody','Kings of Leon',[],[]],
+  [2,'2000s','Sex on Fire','Kings of Leon',[],[]],
+  [2,'2000s','Can’t Get You Out of My Head','Kylie Minogue',[],['kylie']],
+  [3,'2000s','I Bet You Look Good on the Dancefloor','Arctic Monkeys',[],[]],
+  [3,'2000s','Take Me Out','Franz Ferdinand',[],[]],
+  [3,'2000s','Paper Planes','M.I.A.',[],['mia']],
+  [3,'2000s','Maps','Yeah Yeah Yeahs',[],[]],
+  [3,'2000s','Time to Pretend','MGMT',[],[]],
+  [3,'2000s','Electric Feel','MGMT',[],[]],
+  [3,'2000s','Last Nite','The Strokes',['last night'],['strokes']],
+  [3,'2000s','Dog Days Are Over','Florence + the Machine',[],['florence and the machine','florence']],
+  [3,'2000s','Rebellion (Lies)','Arcade Fire',['rebellion'],[]],
+
+  [1,'2010s & beyond','Rolling in the Deep','Adele',[],[]],
+  [1,'2010s & beyond','Uptown Funk','Mark Ronson ft. Bruno Mars',[],['mark ronson','bruno mars','ronson']],
+  [1,'2010s & beyond','Shape of You','Ed Sheeran',[],['sheeran']],
+  [1,'2010s & beyond','Happy','Pharrell Williams',[],['pharrell']],
+  [1,'2010s & beyond','Shake It Off','Taylor Swift',[],['taylor','swift']],
+  [1,'2010s & beyond','Blinding Lights','The Weeknd',[],['weeknd','the weekend']],
+  [1,'2010s & beyond','Despacito','Luis Fonsi',[],['luis fonsi and daddy yankee','daddy yankee','fonsi']],
+  [1,'2010s & beyond','Someone Like You','Adele',[],[]],
+  [1,'2010s & beyond','Bad Guy','Billie Eilish',[],['billie','eilish']],
+  [1,'2010s & beyond','Get Lucky','Daft Punk',[],['pharrell','pharrell williams']],
+  [1,'2010s & beyond','Let It Go','Idina Menzel',[],['menzel','frozen']],
+  [1,'2010s & beyond','Old Town Road','Lil Nas X',[],[]],
+  [2,'2010s & beyond','Royals','Lorde',[],[]],
+  [2,'2010s & beyond','Levitating','Dua Lipa',[],['dua']],
+  [2,'2010s & beyond','Somebody That I Used to Know','Gotye',[],['gotye and kimbra','kimbra']],
+  [2,'2010s & beyond','Call Me Maybe','Carly Rae Jepsen',[],['carly rae']],
+  [2,'2010s & beyond','Thinking Out Loud','Ed Sheeran',[],['sheeran']],
+  [2,'2010s & beyond','Hello','Adele',[],[]],
+  [2,'2010s & beyond','Watermelon Sugar','Harry Styles',[],['styles']],
+  [2,'2010s & beyond','Shallow','Lady Gaga & Bradley Cooper',[],['lady gaga','bradley cooper','gaga']],
+  [2,'2010s & beyond','drivers license','Olivia Rodrigo',['drivers licence'],['rodrigo']],
+  [2,'2010s & beyond','Counting Stars','OneRepublic',[],['one republic']],
+  [2,'2010s & beyond','Wake Me Up','Avicii',[],[]],
+  [2,'2010s & beyond','Dance Monkey','Tones and I',[],['tones & i']],
+  [2,'2010s & beyond','Do I Wanna Know?','Arctic Monkeys',['do i want to know'],[]],
+  [2,'2010s & beyond','As It Was','Harry Styles',[],['styles']],
+  [3,'2010s & beyond','Pumped Up Kicks','Foster the People',[],[]],
+  [3,'2010s & beyond','Midnight City','M83',[],[]],
+  [3,'2010s & beyond','Feel It Still','Portugal. The Man',[],['portugal the man']],
+  [3,'2010s & beyond','Riptide','Vance Joy',[],[]],
+  [3,'2010s & beyond','Ho Hey','The Lumineers',[],['lumineers']],
+  [3,'2010s & beyond','Stressed Out','Twenty One Pilots',[],['21 pilots']],
+  [3,'2010s & beyond','Take Me to Church','Hozier',[],[]],
+  [3,'2010s & beyond','Instant Crush','Daft Punk',[],['julian casablancas']]
+];
+
+/* ---------- Storage (per device) ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('ascend.' + k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('ascend.' + k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- Helpers ---------- */
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (Math.round(n) < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('en-US');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lowerThe = (s) => s.replace(/^The /, 'the ');
+const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function hashStr(s){ let h = 1779033703 ^ s.length; for(let i = 0; i < s.length; i++){ h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return h >>> 0; }
+function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(arr, rnd){ const a = arr.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function todayKey(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function dailyNumber(){ const start = new Date(2026, 10, 29); const n = new Date(); const t = new Date(n.getFullYear(), n.getMonth(), n.getDate()); return Math.max(1, Math.round((t - start) / 86400000) + 1); }
+function zoneIndex(alt){ let z = 0; ZONES.forEach((zn, i) => { if(alt >= zn.at) z = i; }); return z; }
+
+/* ---------- Answer checking ---------- */
+const NUMWORDS = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+function wordsToNum(s){
+  const parts = s.toLowerCase().replace(/-/g, ' ').split(/\s+/).filter((w) => w && w !== 'and');
+  if(!parts.length) return null;
+  let total = 0, cur = 0;
+  for(const w of parts){
+    if(w in NUMWORDS) cur += NUMWORDS[w];
+    else if(w === 'hundred') cur = (cur || 1) * 100;
+    else if(w === 'thousand'){ total += (cur || 1) * 1000; cur = 0; }
+    else return null;
+  }
+  return total + cur;
+}
+function norm(s){
+  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/&/g, ' and ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/^(the|a|an) /, '');
+}
+function osa(a, b){ // edit distance that counts a swapped pair of letters as one edit
+  const m = a.length, n = b.length; const d = [];
+  for(let i = 0; i <= m; i++){ d[i] = [i]; }
+  for(let j = 0; j <= n; j++){ d[0][j] = j; }
+  for(let i = 1; i <= m; i++){
+    for(let j = 1; j <= n; j++){
+      const cost = a[i-1] === b[j-1] ? 0 : 1;
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + cost);
+      if(i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1);
+    }
+  }
+  return d[m][n];
+}
+// 0 = exact match, a positive number = close spelling (edit distance), -1 = no match
+function scoreMatch(input, variants){
+  const ni = norm(input);
+  if(!ni) return -1;
+  let best = -1;
+  const numTok = (x) => { const w = x.split(' '); return w.length > 1 ? w.filter((t) => /^(?:[ivx]+|\d+)$/.test(t)) : []; };
+  for(const v of variants){
+    const nv = norm(v);
+    const forms = [[ni, nv], [ni.replace(/ /g, ''), nv.replace(/ /g, '')], [ni.replace(/s$/, ''), nv.replace(/s$/, '')]];
+    if(forms.some(([x, y]) => x === y)) return 0;
+    // Numbers and Roman numerals inside an answer must match exactly (Henry VII is not Henry VIII)
+    const vt = numTok(nv), it = numTok(ni);
+    if(vt.length && !vt.every((t) => ni.split(' ').includes(t))) continue;
+    if(it.length && !it.every((t) => nv.split(' ').includes(t))) continue;
+    const len = nv.replace(/ /g, '').length;
+    const limit = len <= 3 ? 0 : len <= 7 ? 1 : 2;
+    const dist = Math.min(osa(ni, nv), osa(ni.replace(/ /g, ''), nv.replace(/ /g, '')));
+    if(dist <= limit && (best < 0 || dist < best)) best = dist;
+  }
+  return best;
+}
+function judge(input, q){
+  const variants = [q.a].concat(q.alt || []);
+  if(q.num){
+    const raw = input.replace(/[,\s]/g, '');
+    const val = /^\d+(\.\d+)?$/.test(raw) ? Number(raw) : wordsToNum(input);
+    if(val === null || isNaN(val)) return {ok:false, close:false};
+    return {ok: variants.some((v) => Number(v) === val), close:false};
+  }
+  const sc = scoreMatch(input, variants);
+  return {ok: sc >= 0, close: sc > 0};
+}
+function hintPattern(ans, level){
+  const chars = [...ans];
+  const isNum = /^[\d.]+$/.test(ans);
+  const show = new Set();
+  if(isNum){
+    const k = level === 1 ? Math.floor(chars.length / 2) : chars.length - 1;
+    for(let i = 0; i < k; i++) show.add(i);
+  } else {
+    let start = true, pos = 0;
+    chars.forEach((ch, i) => {
+      if(/[a-z0-9]/i.test(ch)){
+        if(start || (level >= 2 && pos % 2 === 0)) show.add(i);
+        pos++; start = false;
+      } else { start = true; pos = 0; }
+    });
+  }
+  return chars.map((ch, i) => /[a-z0-9]/i.test(ch) ? (show.has(i) ? ch.toUpperCase() : '_') : (ch === ' ' ? ' ' : ch)).join(' ');
+}
+function countLabel(ans){
+  if(/^[\d.]+$/.test(ans)) return ans.length + (ans.length === 1 ? ' digit' : ' digits');
+  const words = ans.split(/\s+/).map((w) => w.replace(/[^a-z0-9]/gi, '').length);
+  return words.length > 1 ? words.join(' + ') + ' letters' : words[0] + ' letters';
+}
+
+/* ---------- Sound (synthesised, no files) ---------- */
+const Sound = (() => {
+  let ctx = null, master = null, noiseBuf = null;
+  let muted = store.get('muted', false);
+  function ensure(){
+    if(muted) return null;
+    try{
+      if(!ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if(!AC) return null;
+        ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+      }
+      if(ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }catch(e){ return null; }
+  }
+  function tone(freq, start, dur, type, vol, glideTo){
+    const c = ensure(); if(!c) return;
+    const t = c.currentTime + start;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    if(glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(start, dur, o){
+    const c = ensure(); if(!c) return;
+    o = Object.assign({type:'bandpass', from:400, to:2000, q:1, vol:0.25}, o || {});
+    if(!noiseBuf){ noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = noiseBuf.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t = c.currentTime + start;
+    const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = c.createBiquadFilter(); f.type = o.type; f.Q.value = o.q;
+    f.frequency.setValueAtTime(o.from, t); f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t + dur + 0.05);
+  }
+  const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  return {
+    get muted(){ return muted; },
+    setMuted(v){ muted = v; store.set('muted', v); if(v){ if(ctx) ctx.suspend(); } else ensure(); },
+    unlock(){ ensure(); },
+    click(){ tone(N(84), 0, 0.05, 'square', 0.035); },
+    correct(){ [72,76,79,84].forEach((m, i) => tone(N(m), i * 0.07, 0.35, 'triangle', 0.2)); },
+    close(){ [72,76,79].forEach((m, i) => tone(N(m), i * 0.09, 0.3, 'triangle', 0.17)); },
+    wrong(){ tone(N(52), 0, 0.45, 'sawtooth', 0.1, N(40)); tone(N(47), 0.05, 0.45, 'square', 0.05, N(35)); },
+    timeout(){ tone(N(50), 0, 0.5, 'square', 0.08); tone(N(49), 0.02, 0.5, 'square', 0.06); },
+    pass(){ tone(N(67), 0, 0.12, 'sine', 0.14); tone(N(62), 0.1, 0.18, 'sine', 0.12); },
+    hint(){ [88,91,96].forEach((m, i) => tone(N(m), i * 0.05, 0.2, 'sine', 0.07)); },
+    tick(last){ tone(last ? N(81) : N(76), 0, 0.05, 'square', 0.05); },
+    rise(dur){ noise(0, dur, {from:300, to:2600, q:0.8, vol:0.16}); tone(N(55), 0, dur, 'sine', 0.05, N(67)); },
+    fall(dur){ noise(0, dur, {type:'lowpass', from:1800, to:200, q:0.7, vol:0.2}); tone(N(48), 0, dur, 'sine', 0.1, N(33)); },
+    thud(){ tone(N(36), 0, 0.35, 'sine', 0.25, N(28)); noise(0, 0.3, {type:'lowpass', from:500, to:100, vol:0.2}); },
+    zoneUp(){ [60,64,67,72].forEach((m) => tone(N(m), 0, 1.4, 'triangle', 0.08)); [72,76,79,84].forEach((m, i) => tone(N(m), 0.15 + i * 0.08, 0.9, 'sine', 0.11)); noise(0, 0.8, {from:800, to:6000, vol:0.1}); },
+    heaven(){ [60,64,67,71,76].forEach((m, i) => { tone(N(m), i * 0.12, 2.8, 'sine', 0.07); tone(N(m) * 1.006, i * 0.12, 2.8, 'sine', 0.045); }); tone(N(96), 0.6, 1.2, 'sine', 0.04); },
+    zoneDown(){ [45,48,51].forEach((m) => tone(N(m), 0, 1.4, 'sawtooth', 0.045)); noise(0, 1.2, {type:'lowpass', from:600, to:80, vol:0.28}); },
+    hell(){ tone(N(33), 0, 2.2, 'sawtooth', 0.11, N(28)); tone(N(39), 0.1, 2.0, 'square', 0.045, N(34)); noise(0, 2, {type:'lowpass', from:400, to:60, vol:0.35}); },
+    thunder(){ noise(0, 1.6, {type:'lowpass', from:900, to:60, q:0.5, vol:0.3}); },
+    fanfare(){ [67,72,76,79,84].forEach((m, i) => tone(N(m), i * 0.12, 0.45, 'triangle', 0.16)); },
+    burn(){ noise(0, 0.45, {from:500, to:3000, q:0.7, vol:0.2}); tone(N(64), 0, 0.25, 'triangle', 0.12, N(76)); },
+    boost(){ noise(0, 0.6, {from:600, to:5000, q:0.7, vol:0.22}); [76,79,84,88].forEach((m, i) => tone(N(m), i * 0.06, 0.3, 'triangle', 0.16)); },
+    nope(){ tone(N(45), 0, 0.15, 'square', 0.05); },
+    gloom(){ [57,55,52,48].forEach((m, i) => tone(N(m), i * 0.22, 0.5, 'triangle', 0.12)); }
+  };
+})();
+
+/* ---------- The world: a scrolling sky from Hell to Heaven ---------- */
+const World = (() => {
+  const cv = $('world'), cx = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1, PX = 0.36, BS = 1;
+  let cam = 250, tween = null, speed = 0, last = performance.now(), t = 0;
+  let showBalloon = false, balloonX = 0.5, burnT = 0, shake = 0, flash = 0, bolt = null, boltLife = 0;
+  const parts = [];
+  const r = mulberry(42);
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const SKY = [[-4000,'#2A0501'],[-2300,'#7A1A05'],[-1600,'#5C1608'],[-1450,'#3A140C'],[-650,'#2E1A10'],[-550,'#4A3323'],[-1,'#5A4030'],
+    [0,'#FFB48A'],[600,'#FFD9B8'],[1300,'#BFE3FF'],[2600,'#8EC9FF'],[3700,'#7FAFE0'],[4300,'#64769A'],[6500,'#4A5B7A'],[7300,'#2F56B0'],
+    [9800,'#14306F'],[10900,'#1E1747'],[13300,'#120E2E'],[14300,'#E8C77A'],[15800,'#FCE3A4'],[17200,'#FFF6DC'],[22000,'#FFFFFF']].map(([a, h]) => [a, hex(h)]);
+  function skyAt(a){
+    if(a <= SKY[0][0]) return SKY[0][1];
+    for(let i = 1; i < SKY.length; i++){
+      if(a <= SKY[i][0]){ const [a0, c0] = SKY[i - 1], [a1, c1] = SKY[i]; const k = (a - a0) / (a1 - a0); return c0.map((v, j) => Math.round(v + (c1[j] - v) * k)); }
+    }
+    return SKY[SKY.length - 1][1];
+  }
+  const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+
+  // Scenery, generated once
+  const clouds = [];
+  for(let i = 0; i < 200; i++){
+    const alt = 350 + r() * 18500;
+    const kind = alt < 4000 ? 'puff' : alt < 7000 ? 'storm' : alt < 10500 ? 'wisp' : alt < 14000 ? 'veil' : 'gold';
+    if((kind === 'wisp' || kind === 'veil') && r() < 0.5) continue;
+    clouds.push({alt, x:r() * 1.3, s:0.6 + r() * 0.9, p:0.55 + r() * 0.6, kind, drift:(r() - 0.5) * 0.006});
+  }
+  clouds.sort((a, b) => a.p - b.p);
+  const stars = Array.from({length:240}, () => ({x:r(), alt:4000 + r() * 30000, rad:0.5 + r() * 1.6, tw:r() * 6}));
+  const buildings = [];
+  { let x = -0.02; while(x < 1.02){ const w = 0.04 + r() * 0.07; buildings.push({x, w, h:40 + r() * 110, roof:r() < 0.35, lights:Array.from({length:6}, () => r() < 0.55)}); x += w + 0.006 + r() * 0.02; } }
+  const barrels = Array.from({length:10}, (_, i) => ({x:0.06 + i * 0.1 + (r() - 0.5) * 0.03, alt:-230 - r() * 160}));
+  const rocks = Array.from({length:160}, () => ({x:r(), alt:-40 - r() * 3800, s:2 + r() * 6}));
+  const cracks = Array.from({length:16}, () => ({x:r(), alt:-650 - r() * 800, seed:r() * 10}));
+  const flocks = [{alt:700, off:0.1, sp:0.018}, {alt:1400, off:0.6, sp:-0.014}, {alt:2300, off:0.3, sp:0.02}, {alt:3100, off:0.85, sp:-0.016}];
+  const farBalloons = [{alt:2600, x:0.14, c:'#3D7DD8'}, {alt:5200, x:0.84, c:'#2F9E8F'}, {alt:9000, x:0.18, c:'#8E6CE0'}];
+  const streaks = Array.from({length:44}, () => ({x:r(), y:r(), len:0.04 + r() * 0.09}));
+  const P = {
+    env:new Path2D('M60 4C28 4 8 28 8 58c0 28 26 46 38 60h28c12-14 38-32 38-60C112 28 92 4 60 4z'),
+    stripe:new Path2D('M60 4C46 4 36 28 36 58c0 28 10 46 14 60h20c4-14 14-32 14-60C84 28 74 4 60 4z'),
+    mid:new Path2D('M60 4c-5 0-8 24-8 54 0 28 3 46 4 60h8c1-14 4-32 4-60 0-30-3-54-8-54z')
+  };
+
+  function resize(){
+    DPR = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    PX = H / 2500; BS = clamp(Math.min(W, H) / 800, 0.55, 1.1);
+  }
+  window.addEventListener('resize', resize); resize();
+  // Game heights -> scenery heights (scenery was laid out for a taller climb)
+  const GAME_PTS = [0, 1000, 2500, 4500, 6500, 8500, 11000], VIS_PTS = [0, 1500, 4000, 7000, 10500, 14000, 17000];
+  function mapPts(a, from, to){
+    if(a <= 0) return a;
+    for(let i = 1; i < from.length; i++){ if(a <= from[i]) return to[i - 1] + (a - from[i - 1]) * (to[i] - to[i - 1]) / (from[i] - from[i - 1]); }
+    const n = from.length - 1; return to[n] + (a - from[n]) * (to[n] - to[n - 1]) / (from[n] - from[n - 1]);
+  }
+  const vis = (a) => mapPts(a, GAME_PTS, VIS_PTS), unvis = (a) => mapPts(a, VIS_PTS, GAME_PTS);
+  const anchor = () => H * 0.62;
+  const yOf = (alt, p) => anchor() - (alt - cam) * PX * (p || 1);
+  const altAtY = (y) => cam + (anchor() - y) / PX;
+  const wrapX = (x) => ((x % 1.3) + 1.3) % 1.3 - 0.15;
+
+  function band(top, bottom, above){
+    if(bottom <= top) return;
+    const g = cx.createLinearGradient(0, top, 0, bottom);
+    for(let i = 0; i <= 8; i++){
+      let a = altAtY(top + (bottom - top) * i / 8);
+      a = above ? Math.max(0, a) : Math.min(-1, a);
+      g.addColorStop(i / 8, rgba(skyAt(a), 1));
+    }
+    cx.fillStyle = g; cx.fillRect(-30, top, W + 60, bottom - top);
+  }
+  function cloud(x, y, s, kind){
+    const look = {puff:['#FFFFFF', .95], storm:['#56667F', .95], wisp:['#C9D8F5', .45], veil:['#B9A8E8', .22], gold:['#FFF3D1', .95]}[kind];
+    cx.save(); cx.translate(x, y);
+    if(kind === 'wisp' || kind === 'veil') cx.scale(s * 1.9, s * 0.5); else cx.scale(s, s);
+    cx.globalAlpha = look[1]; cx.fillStyle = look[0];
+    cx.beginPath();
+    [[-50,0,30],[-20,-18,38],[18,-12,34],[48,2,26],[0,8,32]].forEach(([dx, dy, rr]) => { cx.moveTo(dx + rr, dy); cx.arc(dx, dy, rr, 0, Math.PI * 2); });
+    cx.fill();
+    if(kind === 'storm'){ cx.fillStyle = '#3F4C63'; cx.beginPath(); cx.ellipse(0, 22, 70, 14, 0, 0, Math.PI * 2); cx.fill(); }
+    cx.restore(); cx.globalAlpha = 1;
+  }
+  function drawBalloon(x, y, s, tilt, burner, color){
+    cx.save(); cx.translate(x, y); cx.rotate(tilt); cx.scale(s, s); cx.translate(-60, -152);
+    cx.fillStyle = color || '#E0482A'; cx.fill(P.env);
+    cx.fillStyle = '#FFD166'; cx.fill(P.stripe);
+    cx.fillStyle = color || '#E0482A'; cx.fill(P.mid);
+    cx.strokeStyle = '#3A2E5C'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(48, 118); cx.lineTo(50, 134); cx.moveTo(72, 118); cx.lineTo(70, 134); cx.stroke();
+    if(burner){ cx.fillStyle = 'rgba(255,190,60,.95)'; cx.beginPath(); cx.moveTo(54, 130); cx.lineTo(60, 108 - Math.random() * 10); cx.lineTo(66, 130); cx.fill(); }
+    cx.fillStyle = '#8B5A2B'; cx.fillRect(46, 132, 28, 20);
+    cx.fillStyle = '#6B4220'; cx.fillRect(46, 132, 28, 5);
+    cx.restore();
+  }
+  function strike(withSound){
+    flash = 0.55;
+    const x0 = W * (0.15 + Math.random() * 0.7); let x = x0, y = 0; const pts = [[x, y]];
+    while(y < H * 0.55){ x += (Math.random() - 0.5) * 60; y += 30 + Math.random() * 40; pts.push([x, y]); }
+    bolt = pts; boltLife = 220;
+    if(withSound) Sound.thunder();
+  }
+  function burst(kind, n){
+    const ox = W * balloonX, oy = anchor() - 90 * BS;
+    const palettes = {confetti:['#E0482A','#FFD166','#3D7DD8','#2F9E8F','#FFFFFF','#8E6CE0'], gold:['#FFE08A','#FFFFFF','#F5B83D'], fire:['#FF7A1A','#FFD166','#B5240A'], dust:['#6B4A33','#8B6A4F','#3D2614']};
+    const pal = palettes[kind] || palettes.confetti;
+    for(let i = 0; i < n; i++){
+      const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 6;
+      parts.push({x:ox, y:oy, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - (kind === 'gold' ? 2 : 3), g:kind === 'gold' ? 0.02 : kind === 'fire' ? -0.05 : 0.12,
+        life:1200 + Math.random() * 900, max:2100, c:pal[i % pal.length], s:(kind === 'confetti' ? 4 : 3) + Math.random() * 3, sq:kind === 'confetti'});
+    }
+  }
+
+  function draw(){
+    const sx = shake ? (Math.random() - 0.5) * 16 * shake : 0, sy = shake ? (Math.random() - 0.5) * 16 * shake : 0;
+    cx.setTransform(DPR, 0, 0, DPR, sx * DPR, sy * DPR);
+    const y0 = yOf(0);
+    band(-30, Math.min(H + 30, y0), true);
+    if(y0 < H + 30) band(Math.max(-30, y0), H + 30, false);
+
+    // Stars and aurora high up
+    const starA = clamp((cam - 6500) / 2500, 0, 1) * (1 - clamp((cam - 13800) / 1200, 0, 1));
+    if(starA > 0){
+      cx.fillStyle = '#FFFFFF';
+      stars.forEach((st) => { const y = yOf(st.alt, 0.25); if(y < -5 || y > H + 5) return; cx.globalAlpha = starA * (0.55 + 0.45 * Math.sin(t * 2 + st.tw)); cx.beginPath(); cx.arc(st.x * W, y, st.rad, 0, Math.PI * 2); cx.fill(); });
+      cx.globalAlpha = 1;
+    }
+    const auA = clamp(1 - Math.abs(cam - 12200) / 2400, 0, 1);
+    if(auA > 0){
+      cx.save(); cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round';
+      [['79,227,176', 0], ['127,216,245', 1], ['142,108,224', 2]].forEach(([c, k]) => {
+        const by = yOf(11000 + k * 900, 0.6); cx.strokeStyle = 'rgba(' + c + ',' + (0.2 * auA) + ')'; cx.lineWidth = 70 - k * 12; cx.beginPath();
+        for(let x = -40; x <= W + 40; x += 24){ const y = by + Math.sin(x * 0.006 + t * 0.5 + k) * 42; if(x === -40) cx.moveTo(x, y); else cx.lineTo(x, y); }
+        cx.stroke();
+      });
+      cx.restore();
+    }
+    // Heavenly rays
+    const rayA = clamp((cam - 13300) / 2200, 0, 1);
+    if(rayA > 0){
+      cx.save(); cx.translate(W / 2, yOf(17800, 0.7)); cx.rotate(t * 0.05); cx.fillStyle = 'rgba(255,255,255,' + (0.14 * rayA) + ')';
+      for(let i = 0; i < 12; i++){ cx.rotate(Math.PI / 6); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-40, H * 1.4); cx.lineTo(40, H * 1.4); cx.fill(); }
+      cx.restore();
+    }
+    // Moon in the stratosphere
+    const moonY = yOf(9600, 0.35);
+    if(moonY > -60 && moonY < H + 60){ cx.fillStyle = 'rgba(255,248,220,.9)'; cx.beginPath(); cx.arc(W * 0.82, moonY, 34 * BS, 0, Math.PI * 2); cx.fill(); cx.fillStyle = rgba(skyAt(altAtY(moonY)), 1); cx.beginPath(); cx.arc(W * 0.82 + 14 * BS, moonY - 8 * BS, 30 * BS, 0, Math.PI * 2); cx.fill(); }
+
+    // Far clouds (behind the balloon)
+    clouds.forEach((c) => { if(c.p >= 1) return; const y = yOf(c.alt, c.p); if(y < -90 || y > H + 90) return; cloud(wrapX(c.x + t * c.drift) * W, y, c.s * BS * c.p, c.kind); });
+
+    // Far balloons, birds, plane
+    farBalloons.forEach((b) => { const y = yOf(b.alt, 0.5); if(y < -60 || y > H + 60) return; cx.globalAlpha = 0.8; drawBalloon(b.x * W + Math.sin(t * 0.3 + b.x * 9) * 12, y, 0.28 * BS, 0, false, b.c); cx.globalAlpha = 1; });
+    cx.strokeStyle = '#3A2E5C'; cx.lineWidth = 2;
+    flocks.forEach((f) => { const y = yOf(f.alt, 0.9); if(y < -30 || y > H + 30) return; const x0 = wrapX(f.off + t * f.sp) * W;
+      for(let k = 0; k < 5; k++){ const bx = x0 + k * 22 * BS * (f.sp > 0 ? -1 : 1), by = y + (k % 2) * 10 * BS, w = 8 * BS, fl = Math.sin(t * 8 + k) * 4 * BS;
+        cx.beginPath(); cx.moveTo(bx - w, by - fl); cx.quadraticCurveTo(bx - w / 2, by - 4, bx, by); cx.quadraticCurveTo(bx + w / 2, by - 4, bx + w, by - fl); cx.stroke(); } });
+    const planeY = yOf(3400, 0.8);
+    if(planeY > -30 && planeY < H + 30){ const px = (((t * 0.03) % 1.6)) * W - 0.3 * W; cx.strokeStyle = 'rgba(255,255,255,.6)'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(px - 200 * BS, planeY); cx.lineTo(px - 20 * BS, planeY); cx.stroke();
+      cx.fillStyle = '#FFFFFF'; cx.beginPath(); cx.ellipse(px, planeY, 22 * BS, 5 * BS, 0, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.moveTo(px - 4 * BS, planeY); cx.lineTo(px - 14 * BS, planeY + 14 * BS); cx.lineTo(px + 4 * BS, planeY); cx.fill(); cx.beginPath(); cx.moveTo(px - 18 * BS, planeY); cx.lineTo(px - 24 * BS, planeY - 10 * BS); cx.lineTo(px - 12 * BS, planeY); cx.fill(); }
+
+    // Underground
+    if(y0 < H + 40){
+      cx.fillStyle = 'rgba(0,0,0,.18)';
+      rocks.forEach((k) => { const y = yOf(k.alt); if(y < y0 + 8 || y < -10 || y > H + 10) return; cx.beginPath(); cx.arc(k.x * W, y, k.s * BS, 0, Math.PI * 2); cx.fill(); });
+      barrels.forEach((b) => { const y = yOf(b.alt); if(y < -60 || y > H + 60) return; const x = b.x * W, w = 30 * BS, h = 40 * BS;
+        cx.fillStyle = '#7A4A26'; cx.beginPath(); cx.ellipse(x, y, w / 2, h / 2, 0, 0, Math.PI * 2); cx.fill();
+        cx.fillStyle = '#3D2614'; cx.fillRect(x - w / 2, y - h * 0.28, w, 3 * BS); cx.fillRect(x - w / 2, y + h * 0.22, w, 3 * BS); });
+      cx.strokeStyle = 'rgba(255,110,40,.75)'; cx.lineWidth = 2.5;
+      cracks.forEach((c) => { const y = yOf(c.alt); if(y < -80 || y > H + 80) return; let x = c.x * W, yy = y; cx.beginPath(); cx.moveTo(x, yy);
+        for(let k = 0; k < 5; k++){ x += Math.sin(c.seed + k * 2.1) * 16 * BS; yy += 14 * BS; cx.lineTo(x, yy); } cx.stroke(); });
+      const lavaY = yOf(-2400);
+      if(lavaY < H + 40){
+        cx.save(); cx.globalCompositeOperation = 'lighter';
+        for(let x = -20; x < W + 40; x += 34){ const h = (36 + Math.sin(t * 6 + x * 0.05) * 22) * BS; cx.fillStyle = 'rgba(255,' + (90 + Math.round(Math.sin(x + t * 4) * 40)) + ',20,.55)';
+          cx.beginPath(); cx.moveTo(x - 16, lavaY); cx.quadraticCurveTo(x, lavaY - h * 1.2, x + 16, lavaY); cx.fill(); }
+        cx.restore();
+        const lg = cx.createLinearGradient(0, lavaY, 0, lavaY + 200); lg.addColorStop(0, '#FF8A1A'); lg.addColorStop(1, '#8A1F05');
+        cx.fillStyle = lg; cx.beginPath(); cx.moveTo(-20, H + 40); for(let x = -20; x <= W + 20; x += 20) cx.lineTo(x, lavaY + Math.sin(x * 0.03 + t * 2) * 6); cx.lineTo(W + 20, H + 40); cx.fill();
+      }
+      const heat = clamp((-cam - 1200) / 1200, 0, 1);
+      if(heat > 0){ cx.fillStyle = 'rgba(255,60,0,' + (0.12 * heat) + ')'; cx.fillRect(-30, -30, W + 60, H + 60); }
+    }
+
+    // Ground level: rooftops and the pub
+    if(y0 > -20 && y0 - 170 * BS < H){
+      buildings.forEach((b) => { const bx = b.x * W, bw = b.w * W, bh = b.h * BS;
+        cx.fillStyle = '#3A2E5C'; cx.fillRect(bx, y0 - bh, bw, bh + 2);
+        if(b.roof){ cx.beginPath(); cx.moveTo(bx - 6, y0 - bh); cx.lineTo(bx + bw / 2, y0 - bh - 34 * BS); cx.lineTo(bx + bw + 6, y0 - bh); cx.fill(); }
+        cx.fillStyle = '#FFD166'; b.lights.forEach((on, k) => { if(!on) return; const wx = bx + bw * (k % 2 ? 0.62 : 0.2), wy = y0 - bh + 14 * BS + Math.floor(k / 2) * 26 * BS; if(wy < y0 - 10) cx.fillRect(wx, wy, Math.max(6, bw * 0.18), 12 * BS); }); });
+      const pw = 190 * BS, ph = 92 * BS, px = W / 2 - pw / 2;
+      cx.fillStyle = '#4A2F5C'; cx.fillRect(px, y0 - ph, pw, ph + 2);
+      cx.beginPath(); cx.moveTo(px - 10, y0 - ph); cx.lineTo(W / 2, y0 - ph - 40 * BS); cx.lineTo(px + pw + 10, y0 - ph); cx.fill();
+      cx.fillStyle = '#FFD166'; [0.12, 0.38, 0.62, 0.84].forEach((f) => cx.fillRect(px + pw * f - 9 * BS, y0 - ph * 0.62, 18 * BS, 20 * BS));
+      cx.fillStyle = '#2A1B33'; cx.fillRect(W / 2 - 12 * BS, y0 - 34 * BS, 24 * BS, 34 * BS);
+      cx.fillStyle = '#E0482A'; cx.fillRect(W / 2 - 70 * BS, y0 - ph + 6 * BS, 140 * BS, 20 * BS);
+      cx.fillStyle = '#FFFFFF'; cx.font = '700 ' + Math.round(12 * BS) + 'px Fredoka, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      cx.fillText('THE ASCEND ARMS', W / 2, y0 - ph + 16 * BS);
+      cx.fillStyle = '#241C38'; cx.fillRect(-30, y0, W + 60, 6);
+    }
+
+    // The Pearly Gates
+    const gy = yOf(16100);
+    if(gy > -40 && gy - 320 * BS < H){
+      for(let k = -4; k <= 4; k++) cloud(W / 2 + k * 90 * BS, gy + 10, 1.1 * BS, 'gold');
+      const gw = 150 * BS, gh = 250 * BS; cx.strokeStyle = '#C9971F'; cx.fillStyle = '#E9C46A'; cx.lineWidth = 4 * BS;
+      cx.fillRect(W / 2 - gw - 14 * BS, gy - gh, 28 * BS, gh); cx.fillRect(W / 2 + gw - 14 * BS, gy - gh, 28 * BS, gh);
+      cx.beginPath(); cx.arc(W / 2, gy - gh, gw, Math.PI, 0); cx.stroke();
+      for(let k = -4; k <= 4; k++){ const bx = W / 2 + k * gw / 5; cx.beginPath(); cx.moveTo(bx, gy); cx.lineTo(bx, gy - gh - Math.sqrt(Math.max(0, gw * gw - (k * gw / 5) ** 2)) + 6); cx.stroke(); }
+      cx.fillStyle = '#FFF3D1'; cx.beginPath(); cx.arc(W / 2, gy - gh - gw - 24 * BS, 14 * BS, 0, Math.PI * 2); cx.fill();
+    }
+
+    // The player's balloon
+    if(showBalloon){
+      const bob = reduced ? 0 : Math.sin(t * 1.6) * 4;
+      const tilt = shake ? Math.sin(t * 22) * 0.12 * shake : (reduced ? 0 : Math.sin(t * 1.1) * 0.03);
+      drawBalloon(W * balloonX + (reduced ? 0 : Math.sin(t * 0.7) * 6), anchor() + bob, 0.95 * BS, tilt, speed > 0.05 || burnT > 0);
+    }
+
+    // Near clouds (in front of the balloon)
+    clouds.forEach((c) => { if(c.p < 1) return; const y = yOf(c.alt, c.p); if(y < -90 || y > H + 90) return; cloud(wrapX(c.x + t * c.drift) * W, y, c.s * BS * c.p, c.kind); });
+
+    // Wind streaks while moving
+    const inten = clamp(Math.abs(speed) / 0.9, 0, 1);
+    if(inten > 0.04){
+      const dir = speed > 0 ? 1 : -1;
+      cx.strokeStyle = cam < 0 ? 'rgba(255,170,90,' + (0.45 * inten) + ')' : 'rgba(255,255,255,' + (0.5 * inten) + ')'; cx.lineWidth = 2;
+      streaks.forEach((s) => { cx.beginPath(); cx.moveTo(s.x * W, s.y * H); cx.lineTo(s.x * W, s.y * H - dir * s.len * H * inten); cx.stroke(); });
+    }
+    // Particles
+    parts.forEach((p) => { cx.globalAlpha = clamp(p.life / p.max, 0, 1); cx.fillStyle = p.c; if(p.sq) cx.fillRect(p.x, p.y, p.s, p.s * 0.6); else { cx.beginPath(); cx.arc(p.x, p.y, p.s, 0, Math.PI * 2); cx.fill(); } });
+    cx.globalAlpha = 1;
+    // Lightning
+    if(bolt && boltLife > 0){ cx.strokeStyle = 'rgba(255,240,170,' + clamp(boltLife / 220, 0, 1) + ')'; cx.lineWidth = 3; cx.beginPath(); bolt.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke(); }
+    if(flash > 0.01){ cx.fillStyle = 'rgba(255,255,255,' + flash + ')'; cx.fillRect(-30, -30, W + 60, H + 60); }
+  }
+
+  function update(dt){
+    if(!reduced){
+      const inten = clamp(Math.abs(speed) / 0.9, 0, 1), dir = speed > 0 ? 1 : -1;
+      if(inten > 0.04) streaks.forEach((s) => { s.y += dir * inten * dt / 380; if(s.y > 1.1) s.y -= 1.2; if(s.y < -0.1) s.y += 1.2; });
+      if(cam < -1100 && Math.random() < dt / 60) parts.push({x:Math.random() * W, y:H + 10, vx:(Math.random() - 0.5) * 0.6, vy:-1 - Math.random() * 2, g:0, life:2200, max:2200, c:Math.random() < 0.5 ? '#FF9A3A' : '#FFD166', s:1.5 + Math.random() * 2});
+      if(cam > 4300 && cam < 6900 && Math.random() < dt * 0.00012) strike(document.body.classList.contains('cinema'));
+    }
+    for(let i = parts.length - 1; i >= 0; i--){ const p = parts[i]; p.x += p.vx * dt / 16; p.y += p.vy * dt / 16; p.vy += p.g * dt / 16; p.life -= dt; if(p.life <= 0) parts.splice(i, 1); }
+    if(parts.length > 500) parts.splice(0, parts.length - 500);
+    shake = Math.max(0, shake - dt / 700); burnT = Math.max(0, burnT - dt);
+    flash *= 0.88; boltLife -= dt;
+  }
+
+  function frame(now){
+    const dt = Math.min(50, now - last); last = now; t = now / 1000;
+    if(tween){
+      const p = clamp((now - tween.t0) / tween.dur, 0, 1);
+      const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      const prev = cam; cam = tween.from + (tween.to - tween.from) * e; speed = (cam - prev) / Math.max(1, dt);
+      try{ if(tween.onStep) tween.onStep(cam); }catch(err){}
+      if(p >= 1){ const tw = tween; tween = null; tw.res(); }
+    } else speed *= 0.85;
+    update(dt); draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  return {
+    jump(a){ tween = null; cam = vis(a); speed = 0; },
+    flyTo(a, dur, onStep){ return new Promise((res) => { tween = {from:cam, to:vis(a), t0:performance.now(), dur, onStep:onStep ? (c) => onStep(unvis(c)) : null, res}; }); },
+    setBalloon(v){ showBalloon = v; },
+    setBalloonX(f){ balloonX = f; },
+    burn(big){ burnT = big ? 900 : 500; if(!reduced) burst(big ? 'gold' : 'fire', big ? 40 : 12); },
+    burst(kind, n){ if(!reduced) burst(kind, n); },
+    quake(v){ if(!reduced) shake = Math.max(shake, v || 1); },
+    lightning(withSound){ if(!reduced) strike(withSound); }
+  };
+})();
+
+/* ---------- Settings ---------- */
+let settings = store.get('settings', {timer:15});
+function renderTimerSetting(){
+  document.querySelectorAll('[data-timer]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.timer) === settings.timer)));
+}
+document.querySelectorAll('[data-timer]').forEach((b) => b.addEventListener('click', () => {
+  settings.timer = Number(b.dataset.timer); store.set('settings', settings); renderTimerSetting();
+}));
+function renderMute(){
+  document.querySelectorAll('.mute-btn').forEach((b) => {
+    b.setAttribute('aria-pressed', String(!Sound.muted));
+    b.querySelector('.mute-lbl').textContent = Sound.muted ? 'Sound off' : 'Sound on';
+  });
+}
+document.querySelectorAll('.mute-btn').forEach((b) => b.addEventListener('click', () => { Sound.setMuted(!Sound.muted); renderMute(); }));
+
+/* ---------- Screens + theme ---------- */
+function showScreen(name){
+  ['title', 'game', 'bonus', 'results'].forEach((s) => { $('screen-' + s).hidden = s !== name; });
+  if(name !== 'bonus') World.setBalloonX(0.5);
+  if(name !== 'game') stopMusic();
+  window.scrollTo(0, 0);
+}
+function setTheme(alt){
+  const key = alt >= HEAVEN ? 'gates' : ZONES[zoneIndex(alt)].key;
+  [...document.body.classList].forEach((c) => { if(c.indexOf('zone-') === 0) document.body.classList.remove(c); });
+  document.body.classList.add('zone-' + key);
+}
+let toastTimer = 0;
+function toast(text){
+  const el = $('toast'); el.textContent = text; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+}
+let zcTimer = 0;
+function zoneCard(eyebrow, name, sub, style){
+  const el = $('zonecard');
+  el.hidden = true; void el.offsetWidth;
+  el.className = 'zonecard zc-' + style;
+  el.innerHTML = '<div class="zc-eyebrow">' + esc(eyebrow) + '</div><div class="zc-name">' + esc(name) + '</div>' + (sub ? '<div class="zc-sub">' + esc(sub) + '</div>' : '');
+  el.hidden = false;
+  clearTimeout(zcTimer); zcTimer = setTimeout(() => { el.hidden = true; }, 2400);
+}
+function quakeScreen(){
+  if(reduced) return;
+  const app = document.querySelector('.app'); app.classList.remove('quake'); void app.offsetWidth; app.classList.add('quake');
+}
+
+/* ---------- Title ---------- */
+function renderTitle(){
+  setTheme(0);
+  World.setBalloon(false); World.jump(250);
+  const best = store.get('best', []);
+  $('best-pill').textContent = best.length ? 'Best: ' + fmt(best[0].alt) + ' ft' : 'No climbs yet';
+  const n = dailyNumber();
+  const today = store.get('daily', {})[todayKey()];
+  if(today){
+    $('start-daily').textContent = 'Practise daily #' + n + ' again';
+    $('daily-note').textContent = 'You climbed ' + fmt(today.alt) + ' ft in today’s daily. A replay won’t change that score.';
+  } else {
+    $('start-daily').textContent = 'Daily climb #' + n;
+    $('daily-note').textContent = 'Everyone gets the same 25 questions today, including a music round.';
+  }
+  renderTimerSetting(); renderMute();
+  showScreen('title');
+  $('start-solo').focus({preventScroll:true});
+}
+
+/* ---------- Game ---------- */
+let S = null;
+const C = 2 * Math.PI * 27;
+
+function buildSet(mode){
+  if(mode === 'tune'){
+    return {rounds:shuffle(SONG_GROUPS, Math.random).slice(0, 4).map((g) => ({k:'music', g})), qs:null};
+  }
+  if(mode === 'solo'){
+    if(store.get('seen', []).length > Q.length * 0.85) store.set('seen', []);
+    return {rounds:shuffle(CATS.map((_, i) => i), Math.random).slice(0, 4).map((c) => ({k:'cat', c})).concat([{k:'music'}]), qs:null};
+  }
+  const rnd = mulberry(hashStr('ascend-' + todayKey()));
+  const cats = shuffle(CATS.map((_, i) => i), rnd).slice(0, 4);
+  const qs = [];
+  cats.forEach((c) => {
+    const pick = (d, n) => shuffle(Q.filter((q) => q.c === c && q.d === d), rnd).slice(0, n);
+    qs.push(...pick(1, 2), ...pick(2, 2), ...pick(3, 1));
+  });
+  const song = (d, n) => shuffle(SONGS.filter((x) => x.d === d), rnd).slice(0, n);
+  qs.push(...song(1, 2), ...song(2, 2), ...song(3, 1));
+  return {rounds:cats.map((c) => ({k:'cat', c})).concat([{k:'music'}]), qs};
+}
+
+function roundName(r){ const rd = S.rounds[r]; return rd.k === 'music' ? (rd.g || 'Music round') : CATS[rd.c]; }
+
+// Solo: choose the next question's difficulty from the zone you're in
+function pickQuestion(cat){
+  const w = DIFF_WEIGHTS[S.alt >= HEAVEN ? 'gates' : ZONES[zoneIndex(S.alt)].key];
+  const roll = Math.random();
+  const d = roll < w[0] ? 1 : roll < w[0] + w[1] ? 2 : 3;
+  const seen = new Set(store.get('seen', []));
+  const order = [d].concat([1, 2, 3].filter((x) => x !== d).sort((a, b) => Math.abs(a - d) - Math.abs(b - d)));
+  for(const dd of order){
+    const pool = Q.filter((q) => q.c === cat && q.d === dd && !S.used.has(q.id));
+    if(!pool.length) continue;
+    const fresh = pool.filter((q) => !seen.has(q.id));
+    const list = fresh.length ? fresh : pool;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  return Q.find((q) => !S.used.has(q.id));
+}
+
+function floorAlt(){ return S.peak > GROUND ? ZONES[S.peak].at : -Infinity; }
+
+function startGame(mode){
+  Sound.unlock();
+  const set = buildSet(mode);
+  S = {mode, rounds:set.rounds, fixed:set.qs, qs:[], used:new Set(), i:0, alt:0, high:0, peak:GROUND, streak:0, bestStreak:0,
+       log:[], bonus:null, failed:new Set(), songFails:0, musicDown:false, artistOk:false, clipStarted:false, len:0, hints:0, phase:'intro', timer:settings.timer, raf:0, t0:0, deadline:0, lastSec:null, quitArmed:false};
+  S.total = S.rounds.length * 5;
+  setTheme(0);
+  World.setBalloon(true); World.jump(0);
+  $('alt-num').textContent = '0';
+  $('timer').hidden = !S.timer; $('relaxed').hidden = !!S.timer;
+  $('quit-btn').textContent = 'Menu';
+  renderLadder(); renderSide(); renderZonebar(); renderStreak(); renderMute();
+  showScreen('game');
+  roundIntro(0);
+}
+
+function roundIntro(r){
+  S.phase = 'intro';
+  const rd = S.rounds[r], n = S.rounds.length;
+  let blurb;
+  if(rd.k === 'music') blurb = 'Five real song clips. Type the song title, and add the artist for +' + ARTIST_BONUS + ' ft more. Turn your sound up.';
+  else if(S.mode === 'solo') blurb = 'Five questions. The higher you climb, the harder they get, and the more they’re worth.';
+  else blurb = 'Five questions: two easy, two medium, one hard. Everyone gets the same ones today.';
+  const eyebrow = (S.mode === 'tune' ? 'Name That Tune · ' : '') + 'Round ' + (r + 1) + ' of ' + n + (rd.k === 'music' && S.mode !== 'tune' ? ' · Music' : '');
+  openOverlay(
+    '<div class="eyebrow">' + esc(eyebrow) + '</div>' +
+    '<h2 id="o-title">' + esc(roundName(r)) + '</h2>' +
+    '<p>' + blurb + (r === 0 ? ' Type each answer and press Enter.' : '') + '</p>' +
+    '<button class="btn" id="o-go" type="button">' + (r === 0 ? 'Lift off' : 'Start round ' + (r + 1)) + ' <span class="kbd">Enter</span></button>'
+  );
+  $('o-go').addEventListener('click', () => { closeOverlay(); if(rd.k === 'music') unlockPlayer(); if(r === 0) Sound.rise(0.8); showQuestion(); });
+  $('o-go').focus();
+}
+
+function currentValue(q){ return Math.max(0, VALUES[q.d] - HINT_COST * S.hints); }
+
+function showQuestion(){
+  if(!S.qs[S.i]){
+    const rd = S.rounds[Math.floor(S.i / 5)];
+    const q = S.fixed ? S.fixed[S.i] : rd.k === 'music' ? (pickSong(rd.g) || regularInstead()) : pickQuestion(rd.c);
+    S.qs[S.i] = q; S.used.add(q.id);
+  }
+  const q = S.qs[S.i];
+  if(q.music && !q.preview){ loadSongThenShow(q); return; }
+  S.phase = 'question'; S.hints = 0; S.lastSec = null; S.artistOk = false; S.deadline = 0; S.t0 = performance.now();
+  $('q-diff').textContent = DIFF[q.d]; $('q-diff').className = 'diff d' + q.d;
+  $('q-cat').textContent = q.music ? 'Music · ' + q.group : CATS[q.c];
+  $('q-val').textContent = '+' + fmt(currentValue(q)) + ' ft';
+  $('q-text').textContent = q.q;
+  $('hintrow').hidden = true;
+  $('hint-btn').disabled = false; $('hint-btn-label').textContent = 'Hint · −' + HINT_COST + ' ft';
+  $('answer-note').textContent = 'Small typos are fine. Close spellings still count.'; $('answer-note').className = 'note';
+  const inp = $('answer'); inp.value = ''; inp.inputMode = q.num ? 'decimal' : 'text';
+  $('answer-form').hidden = false; $('reveal').hidden = true;
+  $('round-pill').textContent = 'Round ' + (Math.floor(S.i / 5) + 1) + ' of ' + S.rounds.length + ' · Q ' + (S.i + 1) + '/' + S.total;
+  renderSide();
+  if(S.mode === 'solo' && !q.music){ const seen = store.get('seen', []); if(!seen.includes(q.id)){ seen.push(q.id); store.set('seen', seen); } }
+  $('mbox').hidden = !q.music; $('artist-row').hidden = !q.music; $('answer-artist').value = '';
+  $('answer-label').textContent = q.music ? 'Song title' : 'Type your answer';
+  inp.focus({preventScroll:true});
+  if(q.music) setupClip(q); else startTimer();
+}
+
+function startTimer(){
+  cancelAnimationFrame(S.raf);
+  S.t0 = performance.now();
+  if(!S.timer) return;
+  const cur = S.qs[S.i];
+  S.len = (S.timer + (cur && cur.music ? MUSIC_EXTRA_SECS : 0)) * 1000;
+  S.deadline = S.t0 + S.len;
+  const tick = () => {
+    if(!S || S.phase !== 'question') return;
+    const left = Math.max(0, S.deadline - performance.now());
+    $('ring').setAttribute('stroke-dashoffset', String(C * (1 - left / S.len)));
+    const secs = Math.ceil(left / 1000);
+    $('t-num').textContent = String(secs);
+    $('timer').classList.toggle('low', secs <= 5);
+    if(secs !== S.lastSec){ S.lastSec = secs; if(secs <= 5 && secs > 0) Sound.tick(secs === 1); }
+    if(left <= 0){ onTimeout(); return; }
+    S.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function stopTimer(){ if(S) cancelAnimationFrame(S.raf); }
+
+function artistTyped(){ return $('answer-artist').value.trim(); }
+function decide(typed, timedOut){
+  const q = S.qs[S.i];
+  const art = q.music ? artistTyped() : '';
+  S.artistOk = !!(q.music && art && scoreMatch(art, [q.artist].concat(q.artistAlt || [])) >= 0);
+  if(!typed && !art){ resolve(timedOut ? 'timeout' : 'pass', '', timedOut); return; }
+  const label = q.music && art ? (typed || '–') + ' / ' + art : typed;
+  const j = typed ? judge(typed, q) : {ok:false, close:false};
+  resolve(j.ok ? (j.close ? 'close' : 'right') : (S.artistOk ? 'artist' : 'wrong'), label, timedOut);
+}
+
+function onTimeout(){
+  if(S.phase !== 'question') return;
+  decide($('answer').value.trim(), true);
+}
+
+function submitAnswer(e){
+  e.preventDefault();
+  if(!S || S.phase !== 'question') return;
+  const typed = $('answer').value.trim();
+  if(!typed && !(S.qs[S.i].music && artistTyped())){
+    const inp = $('answer'); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+    $('answer-note').textContent = 'Type an answer first, or press Pass.'; $('answer-note').className = 'note warn';
+    inp.focus({preventScroll:true});
+    return;
+  }
+  decide(typed, false);
+}
+
+function useHint(){
+  if(!S || S.phase !== 'question' || S.hints >= 2) return;
+  const q = S.qs[S.i];
+  S.hints++;
+  Sound.hint();
+  $('hintrow').hidden = false;
+  $('hint-label').textContent = 'Hint ' + S.hints + ' of 2 (' + countLabel(q.a) + '):';
+  $('hint-pat').textContent = hintPattern(q.a, S.hints);
+  $('q-val').textContent = '+' + fmt(currentValue(q)) + ' ft';
+  if(S.hints >= 2){ $('hint-btn').disabled = true; $('hint-btn-label').textContent = 'No hints left'; }
+  else $('hint-btn-label').textContent = 'Next hint · −' + HINT_COST + ' ft';
+  $('answer').focus({preventScroll:true});
+}
+
+function pass(){ if(S && S.phase === 'question') resolve('pass', '', false); }
+
+function resolve(kind, typed, timedOut){
+  stopTimer();
+  S.phase = 'anim';
+  const q = S.qs[S.i];
+  const now = performance.now();
+  const elapsed = (now - S.t0) / 1000;
+  const before = S.alt;
+  const r = {q, typed, kind, hints:S.hints, time:elapsed, gain:0, rows:[], held:false};
+
+  if(kind === 'right' || kind === 'close'){
+    const base = currentValue(q);
+    const left = S.timer && !timedOut ? Math.max(0, S.deadline - now) / (S.len || S.timer * 1000) : 0;
+    const speedBonus = Math.round(SPEED_MAX * left / 10) * 10;
+    const mult = S.streak >= 6 ? 3 : S.streak >= 3 ? 2 : 1;
+    const sub = base + speedBonus;
+    r.gain = sub * mult;
+    r.rows.push([DIFF[q.d] + ' question' + (S.hints ? ' (' + S.hints + ' hint' + (S.hints > 1 ? 's' : '') + ')' : ''), '+' + fmt(base)]);
+    if(S.timer) r.rows.push(['Speed bonus (' + elapsed.toFixed(1) + 's)', '+' + fmt(speedBonus)]);
+    if(mult > 1) r.rows.push(['Streak x' + mult, '+' + fmt(sub * (mult - 1))]);
+    if(q.music && S.artistOk){ r.gain += ARTIST_BONUS; r.rows.push(['Artist bonus', '+' + ARTIST_BONUS]); }
+    S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak);
+  } else if(kind === 'wrong' || kind === 'timeout'){
+    const fl = floorAlt();
+    r.held = S.alt - PENALTY < fl;
+    r.gain = Math.max(fl, S.alt - PENALTY) - S.alt;
+    r.rows.push(['Turbulence', '−' + PENALTY]);
+    if(r.held) r.rows.push(['Checkpoint at ' + fmt(fl) + ' ft', 'held you']);
+    S.streak = 0;
+  } else if(kind === 'artist'){
+    r.rows.push(['You named the artist', 'no drop']);
+    S.streak = 0;
+  } else {
+    r.rows.push(['Passed', '0']);
+    S.streak = 0;
+  }
+  S.alt += r.gain;
+  S.high = Math.max(S.high, S.alt);
+  S.peak = Math.max(S.peak, zoneIndex(S.alt));
+  S.log.push(r);
+
+  ({right:Sound.correct, close:Sound.close, wrong:Sound.wrong, timeout:Sound.timeout, pass:Sound.pass, artist:Sound.close})[kind]();
+  renderReveal(r);
+  renderLadder(); renderSide(); renderZonebar(); renderStreak();
+
+  const verdict = {right:'Correct!', close:'Close enough!', wrong:'Not quite', timeout:'Time’s up', pass:'Passed', artist:'Half marks'}[kind];
+  if(kind === 'pass' || kind === 'artist') { finishReveal(); return; }
+  climb(before, S.alt, verdict, r).then(finishReveal);
+}
+
+function finishReveal(){
+  if(!S) return;
+  S.phase = 'reveal';
+  setTheme(S.alt);
+  $('alt-num').textContent = fmt(S.alt);
+  $('answer-form').hidden = true; $('reveal').hidden = false;
+  const nb = $('next-btn'); if(nb) nb.focus({preventScroll:true});
+}
+
+// Which zone lines a move from one altitude to another passes through, in travel order
+function crossings(from, to){
+  const list = [];
+  ZONES.forEach((z, i) => {
+    if(!isFinite(z.at)) return;
+    if(from < z.at && to >= z.at) list.push({key:z.key, alt:z.at, idx:i});
+    else if(from >= z.at && to < z.at) list.push({key:z.key, alt:z.at, idx:i - 1});
+  });
+  if(from < HEAVEN && to >= HEAVEN) list.push({key:'heaven', alt:HEAVEN, idx:-1});
+  else if(from >= HEAVEN && to < HEAVEN) list.push({key:'heaven', alt:HEAVEN, idx:-1});
+  return list.sort((a, b) => to > from ? a.alt - b.alt : b.alt - a.alt);
+}
+
+function announce(c, up){
+  if(c.key === 'heaven'){
+    if(up){ Sound.heaven(); World.burst('gold', 110); zoneCard('You made it into', 'Heaven', fmt(HEAVEN) + ' ft. Keep climbing.', 'heaven'); }
+    else { Sound.zoneDown(); zoneCard('Slipping back to', 'The Pearly Gates', '', 'heaven'); }
+    setTheme(up ? HEAVEN : HEAVEN - 1);
+    return;
+  }
+  const z = ZONES[c.idx];
+  setTheme(z.at === -Infinity ? -99999 : z.at);
+  if(z.key === 'hell'){ Sound.hell(); World.burst('fire', 110); World.quake(1.6); quakeScreen(); zoneCard('Down, down, down into', 'Hell', 'Answer correctly to climb back out', 'hell'); return; }
+  if(z.under){ Sound.zoneDown(); World.burst('dust', 60); World.quake(0.8); zoneCard(up ? 'Climbing up to' : 'Falling into', z.name, up ? '' : 'You’re below ground. Answer correctly to climb back up.', 'hell'); return; }
+  if(up){
+    Sound.zoneUp();
+    World.burst(z.key === 'gates' ? 'gold' : 'confetti', 90);
+    if(z.key === 'storm') World.lightning(true);
+    const sub = z.key === 'roof' ? 'Back above ground' : 'Checkpoint: you can’t fall below ' + fmt(z.at) + ' ft';
+    zoneCard('Breaking into', z.name, sub, z.key === 'gates' ? 'heaven' : 'up');
+  } else {
+    Sound.zoneDown();
+    zoneCard('Dropping to', z.name, '', 'up');
+  }
+}
+
+function climb(from, to, verdict, r){
+  return new Promise((done) => {
+    const up = to > from, still = to === from;
+    $('ro-verdict').textContent = verdict;
+    $('ro-amount').textContent = still ? (r.held ? 'Checkpoint held you' : '0 ft') : (up ? '+' : '−') + fmt(Math.abs(to - from)) + ' ft';
+    const marks = crossings(from, to);
+    if(reduced){ World.jump(to); if(marks.length) announce(marks[marks.length - 1], up); done(); return; }
+
+    const ro = $('readout'); ro.className = 'readout ' + (up ? 'up' : 'down'); ro.hidden = false;
+    document.body.classList.add('cinema');
+    $('skip-hint').hidden = false;
+    const dur = still ? 900 : clamp(1100 + Math.abs(to - from) * 0.7 + marks.length * 800, 1100, 3800);
+    if(still){ World.quake(0.7); Sound.thud(); }
+    else if(up) Sound.rise(dur / 1000);
+    else { Sound.fall(dur / 1000); World.quake(0.9); quakeScreen(); }
+
+    let finished = false, holdT = 0;
+    const announced = new Set();
+    const end = () => {
+      if(finished) return; finished = true;
+      clearTimeout(holdT);
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onTap, true);
+      const pending = marks.filter((m) => !announced.has(m.key));
+      if(pending.length) announce(pending[pending.length - 1], up);
+      World.jump(to);
+      $('alt-num').textContent = fmt(to);
+      ro.hidden = true; $('skip-hint').hidden = true;
+      document.body.classList.remove('cinema');
+      done();
+    };
+    const onKey = (e) => { if(e.key === 'Enter' || e.key === ' ' || e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); end(); } };
+    const onTap = (e) => { if(e.target.closest && e.target.closest('.mute-btn')) return; end(); };
+    setTimeout(() => { if(!finished){ document.addEventListener('keydown', onKey, true); document.addEventListener('pointerdown', onTap, true); } }, 250);
+
+    if(still){ holdT = setTimeout(end, dur); return; }
+    World.flyTo(to, dur, (alt) => {
+      if(finished) return;
+      $('alt-num').textContent = fmt(alt);
+      marks.forEach((m) => { if(!announced.has(m.key) && (up ? alt >= m.alt : alt < m.alt)){ announced.add(m.key); announce(m, up); } });
+    }).then(() => { if(!finished) holdT = setTimeout(end, marks.length ? 1300 : 550); });
+  });
+}
+
+const ICONS = {
+  good:'<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#157A52" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  bad:'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#B5361C" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  pass:'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4A5878" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg>'
+};
+
+function isFlagged(id){ return store.get('flags', []).some((f) => f.id === id); }
+function toggleFlag(r){
+  let flags = store.get('flags', []);
+  if(flags.some((f) => f.id === r.q.id)) flags = flags.filter((f) => f.id !== r.q.id);
+  else flags.push({id:r.q.id, q:r.q.music ? 'Name that tune' : r.q.q, a:ansText(r.q), typed:r.typed || ''});
+  store.set('flags', flags);
+}
+function flagLabel(id){ return isFlagged(id) ? 'Disputed. Undo' : 'Dispute this answer'; }
+
+function renderReveal(r){
+  const q = r.q;
+  let cls, title, sub;
+  if(r.kind === 'right'){ cls = 'good'; title = 'Correct! It’s ' + ansText(q) + '.'; sub = 'You typed “' + r.typed + '”.'; }
+  else if(r.kind === 'close'){ cls = 'good'; title = 'Close enough! It’s ' + ansText(q) + '.'; sub = 'You typed “' + r.typed + '”. Close spellings count.'; }
+  else if(r.kind === 'wrong'){ cls = 'bad'; title = 'Not quite. It’s ' + ansText(q) + '.'; sub = 'You typed “' + r.typed + '”.'; }
+  else if(r.kind === 'timeout'){ cls = 'bad'; title = 'Time’s up. It’s ' + ansText(q) + '.'; sub = 'Type something before the timer runs out and it still gets checked.'; }
+  else if(r.kind === 'artist'){ cls = 'pass'; title = 'Half marks. It’s ' + ansText(q) + '.'; sub = 'You named the artist, so no turbulence. Your streak resets.'; }
+  else { cls = 'pass'; title = 'Passed. It was ' + ansText(q) + '.'; sub = 'Your streak resets, but you keep your altitude.'; }
+
+  const last = S.i === S.total - 1, endRound = S.i % 5 === 4;
+  const nextLabel = last ? (S.mode === 'tune' ? 'See results' : 'Bonus round') : endRound ? 'Next round' : 'Next question';
+  const total = r.gain > 0 ? '+' + fmt(r.gain) + ' ft' : r.gain < 0 ? fmt(r.gain) + ' ft' : '0 ft';
+  const rows = r.rows.map((x) => '<div class="row"><span>' + esc(x[0]) + '</span><span>' + esc(x[1]) + '</span></div>').join('');
+  const showDispute = r.kind !== 'pass';
+
+  $('reveal').innerHTML =
+    '<div class="banner ' + cls + '"><div class="ico">' + ICONS[cls] + '</div><div><h2>' + esc(title) + '</h2><p>' + esc(sub) + '</p></div></div>' +
+    '<div class="reveal-grid">' +
+      '<div class="panel"><div class="eyebrow">Your climb</div>' + rows + '<div class="divider"></div>' +
+        '<div class="row total' + (r.gain < 0 ? ' neg' : '') + '"><span>' + (r.gain < 0 ? 'Drop' : 'Climb') + '</span><span>' + total + '</span></div></div>' +
+      '<div class="panel soft">' + factBlock(q) +
+        (showDispute ? '<button class="linkbtn" id="dispute" type="button">' + flagLabel(q.id) + '</button>' : '') + '</div>' +
+    '</div>' +
+    '<div class="next-row"><div class="progress"><div class="row"><span>' + esc(currentZoneName()) + '</span><span>' + esc(nextZoneText()) + '</span></div>' +
+      '<div class="bar"><i style="width:' + (progressFrac() * 100).toFixed(1) + '%"></i></div></div>' +
+      '<button class="btn" id="next-btn" type="button">' + nextLabel + ' <span class="kbd hide-sm">Enter</span></button></div>';
+
+  $('answer-form').hidden = true; $('reveal').hidden = false;
+  if(showDispute) $('dispute').addEventListener('click', () => { toggleFlag(r); $('dispute').textContent = flagLabel(q.id); });
+  $('next-btn').addEventListener('click', next);
+}
+
+function next(){
+  if(!S || S.phase !== 'reveal') return;
+  stopMusic();
+  S.i++;
+  if(S.i >= S.total){ if(S.mode === 'tune') finish(); else bonusIntro(); }
+  else if(S.i % 5 === 0) roundIntro(S.i / 5);
+  else showQuestion();
+}
+
+function currentZoneName(){ return S.alt >= HEAVEN ? 'Heaven' : ZONES[zoneIndex(S.alt)].name; }
+function zoneSpan(){
+  const i = zoneIndex(S.alt);
+  const lo = isFinite(ZONES[i].at) ? ZONES[i].at : -3000;
+  const hi = i < ZONES.length - 1 ? ZONES[i + 1].at : HEAVEN;
+  return {i, lo, hi};
+}
+function progressFrac(){
+  if(S.alt >= HEAVEN) return 1;
+  const z = zoneSpan();
+  return clamp((S.alt - z.lo) / (z.hi - z.lo), 0, 1);
+}
+function nextZoneText(){
+  if(S.alt >= HEAVEN) return 'You’re in Heaven. Keep climbing.';
+  const z = zoneSpan();
+  const name = z.i < ZONES.length - 1 ? lowerThe(ZONES[z.i + 1].name) : 'Heaven';
+  return fmt(z.hi - S.alt) + ' ft to ' + name;
+}
+
+function renderZonebar(){
+  $('zb-zone').textContent = currentZoneName();
+  $('zb-next').textContent = nextZoneText();
+  $('zb-bar').style.width = (progressFrac() * 100).toFixed(1) + '%';
+}
+function renderStreak(){
+  const p = $('streak-pill');
+  if(S.streak >= 2){
+    const mult = S.streak >= 6 ? 3 : S.streak >= 3 ? 2 : 1;
+    p.hidden = false;
+    p.textContent = 'Streak ' + S.streak + (mult > 1 ? ' · x' + mult + ' climb' : '');
+  } else p.hidden = true;
+}
+function renderLadder(){
+  const balloon = '<svg aria-hidden="true" width="14" height="18" viewBox="0 0 120 160"><path d="M60 4C28 4 8 28 8 58c0 28 26 46 38 60h28c12-14 38-32 38-60C112 28 92 4 60 4z" fill="#E0482A"/><rect x="46" y="128" width="28" height="24" rx="4" fill="#FFD166"/></svg>';
+  const cur = zoneIndex(S.alt), inHeaven = S.alt >= HEAVEN;
+  let h = '<div class="rung heaven' + (inHeaven ? ' here' : '') + '"><span>' + (inHeaven ? balloon : '') + 'Heaven</span><span>' + fmt(HEAVEN) + '</span></div>';
+  for(let i = ZONES.length - 1; i >= 0; i--){
+    if(i === GROUND - 1) h += '<div class="ground-line">Ground level</div>';
+    const z = ZONES[i], here = i === cur && !inHeaven;
+    h += '<div class="rung' + (z.under ? ' under' : '') + (here ? ' here' : '') + '"' + (here ? ' aria-current="step"' : '') + '><span>' + (here ? balloon : '') + esc(z.name) + '</span><span>' + (isFinite(z.at) ? fmt(z.at) : 'below') + '</span></div>';
+  }
+  $('ladder').innerHTML = h;
+  $('ladder-note').textContent = S.peak > GROUND
+    ? 'Checkpoint: you can’t fall below ' + fmt(ZONES[S.peak].at) + ' ft.'
+    : 'No checkpoint yet. Wrong answers can drop you below the rooftops, towards Hell.';
+}
+function renderSide(){
+  const r = Math.floor(Math.min(S.i, S.total - 1) / 5);
+  $('side-round').textContent = 'Round ' + (r + 1) + ' · ' + roundName(r);
+  let d = '';
+  for(let k = r * 5; k < r * 5 + 5; k++){
+    const e = S.log[k];
+    let c = '';
+    if(e) c = (e.kind === 'pass' || e.kind === 'artist') ? 'p' : (e.kind === 'right' || e.kind === 'close') ? 'r' : 'w';
+    else if(k === S.i) c = 'now';
+    d += '<i class="' + c + '"></i>';
+  }
+  $('dots').innerHTML = d;
+  if(!S.log.length){ $('log').innerHTML = '<div class="note">Your answers will show here.</div>'; return; }
+  $('log').innerHTML = S.log.slice(-5).reverse().map((e) => {
+    const n = S.log.indexOf(e) + 1;
+    const ok = e.kind === 'right' || e.kind === 'close';
+    const label = e.kind === 'pass' ? '(passed)' : e.kind === 'timeout' ? '(time ran out)' : '“' + e.typed + '”';
+    const res = ok ? '<b class="c-good">Right +' + fmt(e.gain) + '</b>' : (e.kind === 'pass' || e.kind === 'artist') ? '<b class="c-pass">' + (e.kind === 'artist' ? 'Artist 0' : 'Pass 0') + '</b>' : '<b class="c-bad">Wrong ' + (e.gain < 0 ? fmt(e.gain) : '0') + '</b>';
+    return '<div class="logrow"><span>Q' + n + ' · ' + esc(label) + '</span>' + res + '</div>';
+  }).join('');
+}
+
+
+
+const SONGS = SONG_RAW.map((r, i) => ({id:'m' + i, music:true, c:-1, d:r[0], group:r[1], q:'Name this song', a:r[2], alt:r[4], artist:r[3],
+  artistAlt:r[5], search:r[3].split(/ ft\. | & /)[0], f:''}));
+const SONG_GROUPS = [...new Set(SONGS.map((s) => s.group))];
+const ARTIST_BONUS = 100, CLIP_SECS = 15, MUSIC_EXTRA_SECS = 10;
+
+/* ---------- Apple Music previews ---------- */
+// Looked up with Apple's public iTunes Search API (JSONP, so no server is needed).
+const previewCache = new Map();
+function itunesSearch(term, country){
+  return new Promise((resolve, reject) => {
+    const cb = '__ascendIt' + Math.random().toString(36).slice(2);
+    const s = document.createElement('script');
+    let done = false;
+    const finish = () => { done = true; clearTimeout(timer); window[cb] = function(){}; s.remove(); };
+    const timer = setTimeout(() => { if(!done){ finish(); reject(new Error('timeout')); } }, 7000);
+    window[cb] = (data) => { if(done) return; finish(); resolve(data); };
+    s.onerror = () => { if(done) return; finish(); reject(new Error('network')); };
+    s.src = 'https://itunes.apple.com/search?media=music&entity=song&limit=15&country=' + country + '&term=' + encodeURIComponent(term) + '&callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+const cleanTitle = (t) => String(t || '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').replace(/\s+-\s+.*$/, '');
+const BAD_VERSION = /karaoke|tribute|made famous|in the style of|cover|instrumental|lullaby|piano version|acoustic version/i;
+function pickResult(song, results){
+  const want = norm(cleanTitle(song.a)) || norm(song.a);
+  const artists = [song.search, song.artist].concat(song.artistAlt || []).map(norm).filter(Boolean);
+  const ok = (results || []).filter((r) => r && r.previewUrl && !BAD_VERSION.test((r.trackName || '') + ' ' + (r.collectionName || '') + ' ' + (r.artistName || '')));
+  const titleOk = (r) => { const t = norm(cleanTitle(r.trackName)); return t === want || t.startsWith(want) || scoreMatch(cleanTitle(r.trackName), [song.a]) >= 0; };
+  const artistOk = (r) => { const a = norm(r.artistName || ''); return artists.some((x) => a.includes(x) || x.includes(a)); };
+  return ok.find((r) => titleOk(r) && artistOk(r)) || null;
+}
+async function findPreview(song){
+  if(previewCache.has(song.id)) return previewCache.get(song.id);
+  let found = null;
+  for(const country of ['GB', 'US']){
+    try{
+      const data = await itunesSearch(cleanTitle(song.a) + ' ' + song.search, country);
+      const r = pickResult(song, data && data.results);
+      if(r){ found = {url:r.previewUrl, link:r.trackViewUrl || '', art:(r.artworkUrl100 || '').replace('100x100', '200x200')}; break; }
+    }catch(e){ if(e.message === 'network') break; }
+  }
+  previewCache.set(song.id, found);
+  return found;
+}
+
+/* ---------- Clip player ---------- */
+const PLAYER = new Audio();
+PLAYER.preload = 'auto';
+// A tiny silent sound, played on a tap, lets phones play the clips later without another tap
+const SILENCE = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+let playerUnlocked = false;
+function unlockPlayer(){
+  if(playerUnlocked) return;
+  playerUnlocked = true;
+  try{ PLAYER.src = SILENCE; const p = PLAYER.play(); if(p && p.then) p.then(() => PLAYER.pause()).catch(() => {}); }catch(e){}
+}
+function stopMusic(){ try{ PLAYER.pause(); }catch(e){} $('mbox').classList.remove('on'); }
+function isMusicNow(){ return !!(S && S.qs[S.i] && S.qs[S.i].music); }
+function playClip(){
+  if(!isMusicNow()) return;
+  try{ PLAYER.currentTime = 0; }catch(e){}
+  const p = PLAYER.play();
+  if(p && p.catch) p.catch(() => { $('m-status').textContent = 'Tap Play clip to hear the song.'; });
+}
+PLAYER.addEventListener('playing', () => {
+  if(!isMusicNow() || PLAYER.src.indexOf('data:') === 0) return;
+  $('mbox').classList.add('on');
+  $('m-play-lbl').textContent = 'Replay clip';
+  if(S.phase === 'question'){
+    $('m-status').textContent = 'Playing…';
+    if(!S.clipStarted){ S.clipStarted = true; startTimer(); }
+  }
+});
+PLAYER.addEventListener('timeupdate', () => {
+  if(!isMusicNow()) return;
+  $('m-prog').style.width = (clamp(PLAYER.currentTime / CLIP_SECS, 0, 1) * 100).toFixed(1) + '%';
+  if(S.phase === 'question' && PLAYER.currentTime >= CLIP_SECS) PLAYER.pause();
+});
+PLAYER.addEventListener('pause', () => {
+  $('mbox').classList.remove('on');
+  if(isMusicNow() && S.phase === 'question' && S.clipStarted) $('m-status').textContent = 'Want it again? Tap Replay clip.';
+});
+PLAYER.addEventListener('error', () => {
+  if(isMusicNow() && S.phase === 'question' && PLAYER.src.indexOf('data:') !== 0) $('m-status').textContent = 'That clip wouldn’t play. Answer anyway, or pass.';
+});
+
+function setupClip(q){
+  S.clipStarted = false;
+  $('m-prog').style.width = '0%';
+  $('m-play-lbl').textContent = 'Play clip';
+  $('m-status').textContent = 'Loading clip…';
+  if(S.timer){ $('t-num').textContent = String(S.timer + MUSIC_EXTRA_SECS); $('ring').setAttribute('stroke-dashoffset', '0'); $('timer').classList.remove('low'); }
+  try{ PLAYER.pause(); PLAYER.src = q.preview.url; PLAYER.load(); }catch(e){}
+  playClip();
+}
+
+/* ---------- Choosing songs ---------- */
+function pickSong(group){
+  const w = DIFF_WEIGHTS[S.alt >= HEAVEN ? 'gates' : ZONES[zoneIndex(S.alt)].key];
+  const roll = Math.random();
+  const d = roll < w[0] ? 1 : roll < w[0] + w[1] ? 2 : 3;
+  const order = [d].concat([1, 2, 3].filter((x) => x !== d).sort((a, b) => Math.abs(a - d) - Math.abs(b - d)));
+  for(const dd of order){
+    const pool = SONGS.filter((s) => s.d === dd && (!group || s.group === group) && !S.used.has(s.id) && !S.failed.has(s.id));
+    if(pool.length) return pool[Math.floor(Math.random() * pool.length)];
+  }
+  const any = SONGS.filter((s) => !S.used.has(s.id) && !S.failed.has(s.id));
+  return any.length ? any[Math.floor(Math.random() * any.length)] : null;
+}
+function replacementSong(q){
+  const pool = SONGS.filter((s) => s.d === q.d && !S.used.has(s.id) && !S.failed.has(s.id));
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : pickSong(null);
+}
+function regularInstead(){
+  const c = Math.floor(Math.random() * CATS.length);
+  return pickQuestion(c);
+}
+function loadSongThenShow(q){
+  S.phase = 'loading';
+  $('answer-form').hidden = true; $('reveal').hidden = true;
+  $('mbox').hidden = false; $('m-status').textContent = 'Finding the clip…';
+  $('q-text').textContent = 'Name this song';
+  $('q-cat').textContent = 'Music · ' + q.group;
+  const swap = (nq, note) => { S.qs[S.i] = nq; S.used.add(nq.id); if(note) toast(note); showQuestion(); };
+  if(S.musicDown){ swap(regularInstead()); return; }
+  findPreview(q).then((p) => {
+    if(!S || S.qs[S.i] !== q) return;
+    if(p){ q.preview = p; showQuestion(); return; }
+    S.failed.add(q.id); S.songFails = (S.songFails || 0) + 1;
+    const next = S.songFails < 6 ? replacementSong(q) : null;
+    if(next) swap(next);
+    else { S.musicDown = true; swap(regularInstead(), 'Song clips aren’t loading right now, so here’s a regular question instead.'); }
+  });
+}
+function ansText(q){ return q.music ? q.a + ' by ' + q.artist : q.a; }
+function factBlock(q){
+  if(!q.music) return '<div class="eyebrow">Fun fact</div><p class="fact">' + esc(q.f) + '</p>';
+  const p = q.preview || {};
+  const art = p.art && /^https:\/\//.test(p.art) ? '<img src="' + esc(p.art) + '" alt="" width="72" height="72">' : '';
+  const link = p.link && /^https:\/\//.test(p.link) ? '<a href="' + esc(p.link) + '" target="_blank" rel="noopener">Listen on Apple Music</a>' : '';
+  return '<div class="eyebrow">Now playing</div><div class="np">' + art + '<div><p class="fact">' + esc(q.a) + '<br><span class="np-artist">' + esc(q.artist) + '</span></p>' + link + '</div></div>';
+}
+
+/* ---------- Final Burn: bonus round ---------- */
+function bonusIntro(){
+  S.phase = 'bonus-intro';
+  const pick = S.mode === 'solo' ? Math.floor(Math.random() * BURN.length) : hashStr('burn-' + todayKey()) % BURN.length;
+  const b = BURN[pick];
+  const secs = S.timer ? 30 : 60;
+  S.bonus = {b, found:[], gain:0, secs, misses:0, ended:false, raf:0};
+  Sound.zoneUp();
+  openOverlay(
+    '<div class="eyebrow">Bonus round</div>' +
+    '<h2 id="o-title">The Final Burn</h2>' +
+    '<p>Name as many <strong>' + esc(b.cat.toLowerCase()) + '</strong> as you can in ' + secs + ' seconds.</p>' +
+    '<ul><li>Every one fires the burner: +' + BURN_EACH + ' ft.</li><li>Every fifth one is worth +' + BURN_BOOST + ' ft more.</li><li>Wrong guesses cost nothing, so keep typing.</li></ul>' +
+    '<button class="btn" id="o-go" type="button">Light the burner <span class="kbd">Enter</span></button>'
+  );
+  $('o-go').addEventListener('click', () => { closeOverlay(); startBonus(); });
+  $('o-go').focus();
+}
+
+function startBonus(){
+  const B = S.bonus;
+  S.phase = 'bonus';
+  $('b-cat').textContent = B.b.cat;
+  $('b-count').textContent = '0';
+  $('b-noun').textContent = B.b.noun + ' named';
+  $('b-gain').textContent = '+0 ft';
+  $('b-alt').textContent = fmt(S.alt);
+  $('b-chips').innerHTML = '';
+  $('b-note').textContent = 'Type one at a time and press Enter.'; $('b-note').className = 'note';
+  $('b-input').value = ''; $('b-input').disabled = false;
+  $('b-play').hidden = false; $('b-summary').hidden = true;
+  World.setBalloonX(window.innerWidth >= 1000 ? 0.74 : 0.5);
+  showScreen('bonus');
+  $('b-input').focus({preventScroll:true});
+  Sound.rise(0.6);
+  const t0 = performance.now(), total = B.secs * 1000;
+  let lastSec = null;
+  const tick = () => {
+    if(!S || S.phase !== 'bonus') return;
+    const left = Math.max(0, total - (performance.now() - t0));
+    $('b-ring').setAttribute('stroke-dashoffset', String(C * (1 - left / total)));
+    const secs = Math.ceil(left / 1000);
+    $('b-tnum').textContent = String(secs);
+    $('b-timer').classList.toggle('low', secs <= 5);
+    if(secs !== lastSec){ lastSec = secs; if(secs <= 5 && secs > 0) Sound.tick(secs === 1); }
+    if(left <= 0){ endBonus(); return; }
+    B.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+// Best-matching item for what was typed: exact matches win, then the closest spelling
+function burnMatch(input, items){
+  let best = null, bestScore = Infinity;
+  items.forEach((it, i) => {
+    const sc = scoreMatch(input, it.variants);
+    if(sc >= 0 && sc < bestScore){ best = i; bestScore = sc; }
+  });
+  return best;
+}
+
+function bonusSubmit(e){
+  e.preventDefault();
+  if(!S || S.phase !== 'bonus') return;
+  const B = S.bonus, inp = $('b-input');
+  const typed = inp.value.trim();
+  if(!typed) return;
+  inp.value = '';
+  const idx = burnMatch(typed, B.b.items);
+  const note = $('b-note');
+  if(idx === null){
+    B.misses++;
+    Sound.nope();
+    note.textContent = '“' + typed + '” isn’t on our list. Keep going.'; note.className = 'note warn';
+    inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+    return;
+  }
+  const item = B.b.items[idx];
+  if(B.found.includes(idx)){
+    Sound.pass();
+    note.textContent = 'You already have ' + item.name + '.'; note.className = 'note';
+    return;
+  }
+  B.found.push(idx);
+  const n = B.found.length, boost = n % 5 === 0;
+  const add = BURN_EACH + (boost ? BURN_BOOST : 0);
+  const before = S.alt;
+  S.alt += add; B.gain += add;
+  S.high = Math.max(S.high, S.alt);
+  S.peak = Math.max(S.peak, zoneIndex(S.alt));
+
+  if(boost) Sound.boost(); else Sound.burn();
+  World.burn(boost);
+  World.flyTo(S.alt, 650);
+  crossings(before, S.alt).forEach((m) => announce(m, true));
+  setTheme(S.alt);
+
+  $('b-count').textContent = String(n);
+  $('b-gain').textContent = '+' + fmt(B.gain) + ' ft';
+  $('b-alt').textContent = fmt(S.alt);
+  const chip = document.createElement('span');
+  chip.className = 'chip' + (boost ? ' boost' : '');
+  chip.textContent = item.name + (boost ? ' +' + add : '');
+  $('b-chips').appendChild(chip);
+  note.textContent = boost ? 'Burner boost! +' + add + ' ft for ' + item.name + '.' : '+' + BURN_EACH + ' ft · ' + item.name;
+  note.className = 'note good';
+}
+
+function endBonus(){
+  const B = S.bonus;
+  if(B.ended) return;
+  B.ended = true;
+  S.phase = 'bonus-done';
+  cancelAnimationFrame(B.raf);
+  $('b-input').disabled = true;
+  World.jump(S.alt);
+  const n = B.found.length;
+  if(n >= 5) Sound.fanfare(); else Sound.gloom();
+  const missed = shuffle(B.b.items.filter((_, i) => !B.found.includes(i)), Math.random).slice(0, 8).map((it) => it.name);
+  $('b-sum-title').textContent = n ? 'Time! You named ' + n + ' ' + (n === 1 ? B.b.noun.replace(/s$/, '') : B.b.noun) + '.' : 'Time! The burner never caught.';
+  $('b-sum-gain').textContent = '+' + fmt(B.gain) + ' ft';
+  $('b-sum-missed').textContent = missed.length ? 'Some you could have had: ' + missed.join(', ') + '.' : 'You named every single one on our list.';
+  $('b-play').hidden = true; $('b-summary').hidden = false;
+  $('b-results').focus({preventScroll:true});
+}
+
+/* ---------- Results ---------- */
+function cellKind(e){
+  if(e.kind === 'pass' || e.kind === 'artist') return 'p';
+  if(e.kind === 'wrong' || e.kind === 'timeout') return 'w';
+  if(e.hints) return 'h';
+  return e.kind === 'close' ? 'c' : 'r';
+}
+const GLYPH = {r:'✓', c:'~', h:'?', w:'✕', p:'–'};
+const EMOJI = {r:'🟩', c:'🟩', h:'🟨', w:'🟥', p:'⬜'};
+
+function finish(){
+  S.phase = 'done'; stopTimer();
+  const alt = S.alt;
+  const z = ZONES[zoneIndex(alt)];
+  const inHeaven = alt >= HEAVEN;
+  const reachedName = inHeaven ? 'Heaven' : z.name;
+  const title = inHeaven ? 'You made it into Heaven'
+    : z.key === 'hell' ? 'You fell all the way to Hell'
+    : z.key === 'under' ? 'You sank into the Underworld'
+    : z.key === 'cellar' ? 'You ended up in the pub cellar'
+    : 'You reached ' + lowerThe(z.name);
+
+  if(inHeaven) Sound.heaven(); else if(z.under) Sound.gloom(); else Sound.fanfare();
+  if(inHeaven) World.burst('gold', 120); else if(!z.under) World.burst('confetti', 80);
+  setTheme(alt); World.jump(alt);
+
+  const best = store.get('best', []);
+  const prevTop = best.length ? best[0].alt : null;
+  let isNewBest = false;
+  if(S.mode !== 'practice'){
+    best.push({alt, mode:S.mode, day:todayKey(), t:Date.now()});
+    best.sort((a, b) => b.alt - a.alt);
+    store.set('best', best.slice(0, 5));
+    isNewBest = prevTop !== null && alt > prevTop;
+  }
+  if(S.mode === 'daily'){
+    const daily = store.get('daily', {});
+    if(!daily[todayKey()]) daily[todayKey()] = {alt, kinds:S.log.map(cellKind).join('')};
+    store.set('daily', daily);
+  }
+
+  $('res-mode').textContent = S.mode === 'tune' ? 'Name That Tune' : S.mode === 'solo' ? 'Solo climb' : S.mode === 'daily' ? 'Daily climb #' + dailyNumber() : 'Daily #' + dailyNumber() + ' practice';
+  $('res-title').textContent = title;
+  $('res-alt').textContent = fmt(alt);
+  $('res-sub').textContent = S.mode === 'practice' ? 'Practice run. Your daily score stays as it was.'
+    : z.under ? 'Below ground. Next time, use a hint or pass instead of guessing.'
+    : isNewBest ? 'New personal best, ' + fmt(alt - prevTop) + ' ft higher than before.'
+    : prevTop === null ? 'Your first climb. Now beat it.'
+    : 'Your best is ' + fmt(Math.max(prevTop, alt)) + ' ft.';
+
+  const right = S.log.filter((e) => e.kind === 'right' || e.kind === 'close').length;
+  const typedTimes = S.log.filter((e) => e.kind !== 'pass' && e.kind !== 'timeout').map((e) => e.time);
+  const avg = typedTimes.length ? (typedTimes.reduce((a, b) => a + b, 0) / typedTimes.length).toFixed(1) + 's' : '–';
+  const hints = S.log.reduce((a, e) => a + e.hints, 0);
+  $('res-stats').innerHTML = [[right + '/' + S.total, 'Correct'], [S.bonus ? String(S.bonus.found.length) : '–', 'Final Burn'], [fmt(S.high) + ' ft', 'Highest point'], [S.bestStreak, 'Best streak'], [avg, 'Avg answer'], [hints, 'Hints used']]
+    .map((s) => '<div class="stat"><b>' + esc(s[0]) + '</b><span>' + s[1] + '</span></div>').join('');
+
+  const kinds = S.log.map(cellKind);
+  let g = '';
+  for(let rr = 0; rr < S.rounds.length; rr++){
+    g += '<div class="srow"><span class="slabel">Round ' + (rr + 1) + '</span>';
+    for(let k = rr * 5; k < rr * 5 + 5; k++){ const kk = kinds[k]; g += '<span class="cell k-' + kk + '" role="img" aria-label="' + ({r:'right',c:'close spelling',h:'right with a hint',w:'wrong',p:'passed'}[kk]) + '">' + GLYPH[kk] + '</span>'; }
+    g += '</div>';
+  }
+  $('sharegrid').innerHTML = g;
+  const badge = inHeaven ? ' 😇' : z.key === 'hell' ? ' 🔥' : '';
+  const head = (S.mode === 'tune' ? 'Ascend Name That Tune' : S.mode === 'solo' ? 'Ascend solo climb' : 'Ascend daily #' + dailyNumber()) + ' · ' + fmt(alt) + ' ft · ' + reachedName + badge;
+  const rowsTxt = S.rounds.map((_, rr) => kinds.slice(rr * 5, rr * 5 + 5).map((k) => EMOJI[k]).join('')).join('\n');
+  const burnTxt = S.bonus ? '\n🔥 Final Burn: ' + S.bonus.found.length + ' ' + S.bonus.b.noun + ' (+' + fmt(S.bonus.gain) + ' ft)' : '';
+  const shareText = head + '\n' + rowsTxt + burnTxt;
+  $('sharetext').textContent = shareText;
+  $('copy-fallback').hidden = true;
+  $('copy-btn').textContent = 'Copy result';
+  $('copy-btn').onclick = () => copyText(shareText, $('copy-btn'), $('copy-fallback'), 'Copied');
+
+  const missed = S.log.filter((e) => e.kind !== 'right' && e.kind !== 'close');
+  if(!missed.length) $('missed').innerHTML = '<p class="fact">You didn’t miss a single one.</p>';
+  else {
+    $('missed').innerHTML = missed.map((e, k) =>
+      '<div class="miss"><div class="mq">' + esc(e.q.music ? 'Name that tune' : e.q.q) + '</div><div class="ma">' +
+      (e.kind === 'pass' ? 'You passed' : e.kind === 'timeout' ? 'Time ran out' : 'You: ' + esc(e.typed)) + ' · Answer: <strong>' + esc(ansText(e.q)) + '</strong></div>' +
+      (e.kind === 'pass' || e.kind === 'timeout' ? '' : '<button class="linkbtn" type="button" data-miss="' + k + '">' + flagLabel(e.q.id) + '</button>') + '</div>'
+    ).join('');
+    $('missed').querySelectorAll('[data-miss]').forEach((b) => b.addEventListener('click', () => {
+      const e = missed[Number(b.dataset.miss)]; toggleFlag(e); b.textContent = flagLabel(e.q.id); renderFlags();
+    }));
+  }
+  renderFlags();
+  renderBest(alt);
+  showScreen('results');
+  $('again-btn').focus({preventScroll:true});
+}
+
+function renderFlags(){
+  const flags = store.get('flags', []);
+  const box = $('flag-box');
+  box.hidden = !flags.length;
+  box.style.display = flags.length ? 'flex' : 'none';
+  if(!flags.length) return;
+  $('flag-note').textContent = 'You’ve disputed ' + flags.length + (flags.length === 1 ? ' answer' : ' answers') + '. Copy the list and send it to whoever runs the quiz.';
+  $('flag-fallback').hidden = true;
+  const text = 'Ascend disputed answers:\n' + flags.map((f) => '- ' + f.q + ' | Listed answer: ' + f.a + (f.typed ? ' | I typed: ' + f.typed : '')).join('\n');
+  $('flag-copy').textContent = 'Copy disputed answers';
+  $('flag-copy').onclick = () => copyText(text, $('flag-copy'), $('flag-fallback'), 'Copied');
+}
+
+function renderBest(alt){
+  const best = store.get('best', []);
+  if(!best.length){ $('best').innerHTML = '<div class="note">Daily practice runs aren’t saved here.</div>'; return; }
+  let marked = false;
+  $('best').innerHTML = best.map((b, i) => {
+    const me = !marked && S.mode !== 'practice' && b.alt === alt && b.day === todayKey();
+    if(me) marked = true;
+    return '<div class="row' + (me ? ' me' : '') + '"><span>' + (i + 1) + ' · ' + ({daily:'Daily', tune:'Name That Tune'}[b.mode] || 'Solo') + ', ' + esc(b.day) + (me ? ' (this climb)' : '') + '</span><span>' + fmt(b.alt) + ' ft</span></div>';
+  }).join('');
+}
+
+function copyText(text, btn, fallback, done){
+  const label = btn.textContent;
+  const fail = () => {
+    fallback.hidden = false; fallback.value = text; fallback.focus(); fallback.select();
+    btn.textContent = 'Text selected. Copy it from the box above';
+  };
+  try{
+    if(!navigator.clipboard || !navigator.clipboard.writeText) return fail();
+    navigator.clipboard.writeText(text).then(() => { btn.textContent = done; setTimeout(() => { btn.textContent = label; }, 2000); }, fail);
+  }catch(e){ fail(); }
+}
+
+/* ---------- Overlay ---------- */
+let lastFocus = null;
+function openOverlay(html){
+  lastFocus = document.activeElement;
+  $('ocard').innerHTML = html; $('overlay').hidden = false;
+}
+function closeOverlay(){ $('overlay').hidden = true; $('ocard').innerHTML = ''; }
+function howTo(){
+  openOverlay(
+    '<h2 id="o-title">How to play</h2>' +
+    '<ul>' +
+      '<li>Four rounds of five questions, one category per round, then a music round of five real song clips.</li>' +
+      '<li>In the music round, type the song title. Add the artist for +' + ARTIST_BONUS + ' ft more, and if you only know the artist, you won’t drop.</li>' +
+      '<li>Type each answer and press Enter. Small typos still count.</li>' +
+      '<li>Easy +100 ft, Medium +250, Hard +500, plus up to +150 for answering fast. In a solo climb, questions get harder the higher you go.</li>' +
+      '<li>Three right in a row doubles your climb. Six in a row triples it.</li>' +
+      '<li>Hints show the letter pattern and cost 100 ft each. Pass skips a question but resets your streak.</li>' +
+      '<li>A wrong answer drops you 150 ft. Fall below the rooftops and you sink through the pub cellar and the Underworld towards Hell.</li>' +
+      '<li>Every zone from Cumulus Heights up is a checkpoint you can’t fall below.</li>' +
+      '<li>Reach ' + fmt(HEAVEN) + ' ft to pass through the Pearly Gates into Heaven.</li>' +
+    '</ul>' +
+    '<button class="btn" id="o-close" type="button">Got it</button>'
+  );
+  $('o-close').addEventListener('click', () => { closeOverlay(); if(lastFocus) lastFocus.focus(); });
+  $('o-close').focus();
+}
+
+/* ---------- Wiring ---------- */
+$('start-solo').addEventListener('click', () => startGame('solo'));
+$('start-tune').addEventListener('click', () => startGame('tune'));
+$('m-play').addEventListener('click', () => { unlockPlayer(); playClip(); $('answer').focus({preventScroll:true}); });
+$('start-daily').addEventListener('click', () => startGame(store.get('daily', {})[todayKey()] ? 'practice' : 'daily'));
+$('howto-btn').addEventListener('click', howTo);
+$('answer-form').addEventListener('submit', submitAnswer);
+$('hint-btn').addEventListener('click', useHint);
+$('pass-btn').addEventListener('click', pass);
+$('b-form').addEventListener('submit', bonusSubmit);
+$('b-results').addEventListener('click', () => { if(S && S.phase === 'bonus-done') finish(); });
+$('again-btn').addEventListener('click', () => startGame(S && (S.mode === 'solo' || S.mode === 'tune') ? S.mode : (store.get('daily', {})[todayKey()] ? 'practice' : 'daily')));
+$('menu-btn').addEventListener('click', renderTitle);
+$('quit-btn').addEventListener('click', () => {
+  if(!S) return;
+  if(S.quitArmed){ stopTimer(); stopMusic(); closeOverlay(); S = null; renderTitle(); return; }
+  S.quitArmed = true; $('quit-btn').textContent = 'Leave this climb?';
+  setTimeout(() => { if(S){ S.quitArmed = false; $('quit-btn').textContent = 'Menu'; } }, 4000);
+});
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if(b && !b.closest('#answer-form .lock') && b.id !== 'hint-btn' && b.id !== 'pass-btn') Sound.click(); });
+document.addEventListener('pointerdown', () => Sound.unlock(), {once:true});
+document.addEventListener('keydown', (e) => {
+  if(e.key !== 'Escape') return;
+  if(!$('overlay').hidden && $('o-close')){ $('o-close').click(); return; }
+  if(S && S.phase === 'question' && $('overlay').hidden){ e.preventDefault(); pass(); }
+});
+
+renderTitle();
+})();
+</script>
+
+</body>
+</html>
